@@ -1,0 +1,105 @@
+syntax = "proto3";
+
+package medical.v1;
+
+import "google/protobuf/timestamp.proto";
+import "medical/v1/common.proto";
+
+option csharp_namespace = "Medical.Contracts.V1";
+
+// Weekly working hours of doctors and the bookable time slots generated from them.
+service ScheduleService {
+  rpc CreateSchedule(CreateScheduleRequest) returns (CreateScheduleResponse);
+  rpc GetSchedule(GetScheduleRequest) returns (GetScheduleResponse);
+  rpc ListSchedules(ListSchedulesRequest) returns (ListSchedulesResponse);
+  // Changes the hours; free future slots are regenerated, booked slots are kept.
+  rpc UpdateSchedule(UpdateScheduleRequest) returns (UpdateScheduleResponse);
+  // Fails with FAILED_PRECONDITION while future slots are booked.
+  rpc DeleteSchedule(DeleteScheduleRequest) returns (DeleteScheduleResponse);
+  rpc ListAvailableTimeSlots(ListAvailableTimeSlotsRequest) returns (ListAvailableTimeSlotsResponse);
+}
+
+message Schedule {
+  string schedule_id = 1;
+  string doctor_id = 2;
+  Weekday day_of_week = 3;
+  TimeOfDay start_time = 4;
+  TimeOfDay end_time = 5;
+  int32 slot_duration_minutes = 6;
+  bool is_available = 7;
+  Date valid_from = 8;
+  // Unset when the schedule has no end date.
+  Date valid_to = 9;
+  string notes = 10;
+}
+
+message TimeSlot {
+  string time_slot_id = 1;
+  string schedule_id = 2;
+  google.protobuf.Timestamp start_time = 3;
+  google.protobuf.Timestamp end_time = 4;
+  bool is_booked = 5;
+}
+
+message CreateScheduleRequest {
+  // Administrators only; a doctor always creates their own schedule.
+  string doctor_id = 1;
+  Weekday day_of_week = 2;
+  TimeOfDay start_time = 3;
+  TimeOfDay end_time = 4;
+  int32 slot_duration_minutes = 5;
+  Date valid_from = 6;
+  Date valid_to = 7;
+  string notes = 8;
+}
+
+message CreateScheduleResponse {
+  Schedule schedule = 1;
+}
+
+message GetScheduleRequest {
+  string schedule_id = 1;
+}
+
+message GetScheduleResponse {
+  Schedule schedule = 1;
+}
+
+message ListSchedulesRequest {
+  string doctor_id = 1;
+}
+
+message ListSchedulesResponse {
+  repeated Schedule schedules = 1;
+}
+
+// Only the fields that are set are changed.
+message UpdateScheduleRequest {
+  string schedule_id = 1;
+  optional Weekday day_of_week = 2;
+  TimeOfDay start_time = 3;
+  TimeOfDay end_time = 4;
+  optional int32 slot_duration_minutes = 5;
+  optional bool is_available = 6;
+  optional string notes = 7;
+}
+
+message UpdateScheduleResponse {
+  Schedule schedule = 1;
+}
+
+message DeleteScheduleRequest {
+  string schedule_id = 1;
+}
+
+message DeleteScheduleResponse {}
+
+message ListAvailableTimeSlotsRequest {
+  string doctor_id = 1;
+  Date from_date = 2;
+  Date to_date = 3;
+}
+
+message ListAvailableTimeSlotsResponse {
+  repeated TimeSlot time_slots = 1;
+}

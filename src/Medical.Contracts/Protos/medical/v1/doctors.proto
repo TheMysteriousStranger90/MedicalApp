@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package medical.v1;
+
+import "medical/v1/common.proto";
+
+option csharp_namespace = "Medical.Contracts.V1";
+
+// Read access to the doctor directory.
+service DoctorService {
+  rpc ListDoctors(ListDoctorsRequest) returns (ListDoctorsResponse);
+  rpc GetDoctor(GetDoctorRequest) returns (GetDoctorResponse);
+  // Doctors that have at least one free time slot on the given date.
+  rpc ListAvailableDoctors(ListAvailableDoctorsRequest) returns (ListAvailableDoctorsResponse);
+}
+
+message Doctor {
+  string doctor_id = 1;
+  string full_name = 2;
+  string specialization = 3;
+  string license_number = 4;
+  string education = 5;
+  string experience = 6;
+  Money consultation_fee = 7;
+}
+
+message ListDoctorsRequest {
+  // Optional exact specialization filter.
+  string specialization = 1;
+  // Maximum number of doctors to return; the server caps it.
+  int32 page_size = 2;
+  // next_page_token from a previous response.
+  string page_token = 3;
+}
+
+message ListDoctorsResponse {
+  repeated Doctor doctors = 1;
+  // Empty when there are no more pages.
+  string next_page_token = 2;
+}
+
+message GetDoctorRequest {
+  string doctor_id = 1;
+}
+
+message GetDoctorResponse {
+  Doctor doctor = 1;
+}
+
+message ListAvailableDoctorsRequest {
+  Date date = 1;
+  string specialization = 2;
+}
+
+message ListAvailableDoctorsResponse {
+  repeated Doctor doctors = 1;
+}

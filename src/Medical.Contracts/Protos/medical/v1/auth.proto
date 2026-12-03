@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package medical.v1;
+
+import "google/protobuf/timestamp.proto";
+import "medical/v1/common.proto";
+
+option csharp_namespace = "Medical.Contracts.V1";
+
+// Issues access tokens. The only service that accepts anonymous calls.
+service AuthService {
+  // Exchanges e-mail and password for an access token.
+  rpc Login(LoginRequest) returns (LoginResponse);
+  // Creates a patient account and signs it in.
+  rpc RegisterPatient(RegisterPatientRequest) returns (RegisterPatientResponse);
+}
+
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  AccessToken access_token = 1;
+}
+
+message RegisterPatientRequest {
+  string email = 1;
+  string password = 2;
+  string full_name = 3;
+  Date date_of_birth = 4;
+  Gender gender = 5;
+  string phone = 6;
+  string address = 7;
+  string emergency_contact = 8;
+}
+
+message RegisterPatientResponse {
+  AccessToken access_token = 1;
+}
+
+// A bearer token for the authorization metadata of later calls.
+message AccessToken {
+  string token = 1;
+  google.protobuf.Timestamp expire_time = 2;
+  string user_id = 3;
+  repeated string roles = 4;
+  // Set when the account belongs to a doctor.
+  string doctor_id = 5;
+  // Set when the account belongs to a patient.
+  string patient_id = 6;
+}

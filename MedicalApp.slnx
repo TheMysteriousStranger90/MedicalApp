@@ -4,14 +4,19 @@
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
     <File Path="dotnet-tools.json" />
+    <File Path="buf.yaml" />
     <File Path="global.json" />
     <File Path="tests/Directory.Build.props" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Medical.Client/Medical.Client.csproj" />
+    <Project Path="src/Medical.Contracts/Medical.Contracts.csproj" />
+    <Project Path="src/Medical.Domain/Medical.Domain.csproj" />
     <Project Path="src/Medical.GrpcService/Medical.GrpcService.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Medical.ArchitectureTests/Medical.ArchitectureTests.csproj" />
+    <Project Path="tests/Medical.Domain.Tests/Medical.Domain.Tests.csproj" />
     <Project Path="tests/Medical.GrpcService.IntegrationTests/Medical.GrpcService.IntegrationTests.csproj" />
     <Project Path="tests/Medical.GrpcService.Tests/Medical.GrpcService.Tests.csproj" />
   </Folder>
