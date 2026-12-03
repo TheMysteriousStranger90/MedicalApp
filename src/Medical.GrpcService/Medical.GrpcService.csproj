@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <PropertyGroup>
+    <UserSecretsId>9378d382-be22-443d-b06b-1e842a34968c</UserSecretsId>
+  </PropertyGroup>
+
   <ItemGroup Label="Protos">
     <Protobuf Include="Protos/appointments.proto" GrpcServices="Server"/>
   </ItemGroup>
