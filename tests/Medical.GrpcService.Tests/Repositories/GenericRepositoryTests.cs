@@ -32,7 +32,7 @@ public sealed class GenericRepositoryTests : IDisposable
     {
         Appointment appointment = CreateAppointment();
         await _repository.AddAsync(appointment);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Appointment? result = await _repository.GetByIdAsync(appointment.Id.ToString());
 
@@ -63,7 +63,7 @@ public sealed class GenericRepositoryTests : IDisposable
     {
         await _repository.AddAsync(CreateAppointment());
         await _repository.AddAsync(CreateAppointment());
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         IEnumerable<Appointment> all = await _repository.GetAllAsync();
 
@@ -85,11 +85,11 @@ public sealed class GenericRepositoryTests : IDisposable
     {
         Appointment appointment = CreateAppointment();
         await _repository.AddAsync(appointment);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         appointment.Status = AppointmentStatus.Cancelled;
         await _repository.UpdateAsync(appointment);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Appointment? updated = await _repository.GetByIdAsync(appointment.Id.ToString());
         Assert.NotNull(updated);
@@ -103,10 +103,10 @@ public sealed class GenericRepositoryTests : IDisposable
     {
         Appointment appointment = CreateAppointment();
         await _repository.AddAsync(appointment);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         bool result = await _repository.DeleteAsync(appointment.Id.ToString());
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.True(result);
         Assert.Null(await _repository.GetByIdAsync(appointment.Id.ToString()));
@@ -127,7 +127,7 @@ public sealed class GenericRepositoryTests : IDisposable
     {
         Appointment appointment = CreateAppointment();
         await _repository.AddAsync(appointment);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         bool exists = await _repository.Exists(appointment.Id.ToString());
 

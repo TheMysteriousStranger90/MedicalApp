@@ -26,17 +26,24 @@ jobs:
       - name: Build (Release)
         run: dotnet build MedicalApp.slnx -c Release --no-restore
 
+      # Microsoft.Testing.Platform (global.json). Integration tests start SQL Server
+      # through Testcontainers, which uses the Docker engine of the hosted runner.
       - name: Test
         run: >
-          dotnet test MedicalApp.slnx
+          dotnet test
+          --solution MedicalApp.slnx
           -c Release
           --no-build
-          --logger "trx;LogFileName=results.trx"
           --results-directory ./TestResults
+          --report-trx
+          --coverage
+          --coverage-output-format cobertura
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-results
-          path: ./TestResults/*.trx
+          path: |
+            ./TestResults/**/*.trx
+            ./TestResults/**/*.cobertura.xml

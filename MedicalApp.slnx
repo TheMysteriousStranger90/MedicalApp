@@ -5,12 +5,14 @@
     <File Path="Directory.Packages.props" />
     <File Path="dotnet-tools.json" />
     <File Path="global.json" />
+    <File Path="tests/Directory.Build.props" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Medical.Client/Medical.Client.csproj" />
     <Project Path="src/Medical.GrpcService/Medical.GrpcService.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Medical.GrpcService.IntegrationTests/Medical.GrpcService.IntegrationTests.csproj" />
     <Project Path="tests/Medical.GrpcService.Tests/Medical.GrpcService.Tests.csproj" />
   </Folder>
 </Solution>
