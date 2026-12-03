@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="dotnet-tools.json" />
+    <File Path="global.json" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Medical.Client/Medical.Client.csproj" />
+    <Project Path="src/Medical.GrpcService/Medical.GrpcService.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Medical.GrpcService.Tests/Medical.GrpcService.Tests.csproj" />
+  </Folder>
+</Solution>

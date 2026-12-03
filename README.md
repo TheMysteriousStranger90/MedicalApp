@@ -8,7 +8,7 @@
 
 ## Overview
 
-A distributed healthcare appointment management system built with **.NET 9** and **gRPC**.  
+A distributed healthcare appointment management system built with **.NET 10** and **gRPC**.  
 Doctors and patients manage medical appointments through a secure Razor Pages web client that communicates with a backend gRPC service over mTLS.
 
 ## Features
@@ -59,10 +59,10 @@ Doctors and patients manage medical appointments through a secure Razor Pages we
 
 | Layer | Technology |
 |-------|-----------|
-| Runtime | .NET 9 / ASP.NET Core 9 |
+| Runtime | .NET 10 / ASP.NET Core 10 |
 | RPC | gRPC (`Grpc.AspNetCore` 2.70) |
 | Web UI | Razor Pages |
-| ORM | Entity Framework Core 9 |
+| ORM | Entity Framework Core 10 |
 | Database | SQL Server 2022 |
 | Auth | ASP.NET Core Identity + JWT |
 | Logging | Serilog (console + rolling file) |
@@ -87,7 +87,7 @@ Doctors and patients manage medical appointments through a secure Razor Pages we
 ## Getting Started
 
 ### Prerequisites
-- [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) or [Rancher Desktop](https://rancherdesktop.io/)
 - PowerShell 5.1+ (Windows) for certificate generation
 

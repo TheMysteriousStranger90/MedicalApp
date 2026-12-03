@@ -57,3 +57,7 @@ csharp_new_line_before_catch = true
 csharp_new_line_before_finally = true
 # IDE diagnostics
 dotnet_diagnostic.IDE0055.severity = suggestion
+
+[tests/**.cs]
+# Test names follow MethodName_Scenario_ExpectedResult
+dotnet_diagnostic.CA1707.severity = none
