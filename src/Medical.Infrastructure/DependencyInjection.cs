@@ -45,6 +45,9 @@ public static class DependencyInjection
                 identity.Password.RequireLowercase = true;
                 identity.Password.RequireUppercase = true;
                 identity.Password.RequireNonAlphanumeric = true;
+                identity.Lockout.AllowedForNewUsers = true;
+                identity.Lockout.MaxFailedAccessAttempts = 5;
+                identity.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             })
             .AddRoles<ApplicationRole>()
             .AddEntityFrameworkStores<MedicalDbContext>();

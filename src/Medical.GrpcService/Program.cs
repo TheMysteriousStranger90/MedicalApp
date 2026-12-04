@@ -5,12 +5,13 @@ using Medical.GrpcService.Authentication;
 using Medical.GrpcService.Extensions;
 using Medical.GrpcService.Grpc;
 using Medical.GrpcService.Grpc.Services;
+using Medical.GrpcService.Security;
 using Medical.Infrastructure;
 using Medical.Infrastructure.Persistence;
 using Medical.Infrastructure.Persistence.Seeding;
 using Microsoft.AspNetCore.Authorization;
+using Grpc.AspNetCore.HealthChecks;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Serilog;
 using Serilog.Events;
 
@@ -26,53 +27,14 @@ try
 
     var builder = WebApplication.CreateBuilder(args);
 
-    builder.Host.UseSerilog((context, services, configuration) =>
-        configuration.ReadFrom.Configuration(context.Configuration)
+    // preserveStaticLogger: the static bootstrap logger is never frozen, so tests can start more than one host.
+    builder.Services.AddSerilog(
+        (services, configuration) => configuration.ReadFrom.Configuration(builder.Configuration)
             .ReadFrom.Services(services)
-            .Enrich.FromLogContext());
+            .Enrich.FromLogContext(),
+        preserveStaticLogger: true);
 
-    builder.WebHost.ConfigureKestrel((context, options) =>
-    {
-        options.Limits.Http2.MaxStreamsPerConnection = 100;
-
-        var certificatePath = context.Configuration["Kestrel:Certificates:Default:Path"];
-        var certificatePassword = context.Configuration["Kestrel:Certificates:Default:Password"];
-
-        if (context.HostingEnvironment.IsDevelopment())
-        {
-            // ListenAnyIP keeps the service reachable from sibling containers in Docker.
-            options.ListenAnyIP(7084, listen =>
-            {
-                listen.Protocols = HttpProtocols.Http2;
-                if (!string.IsNullOrEmpty(certificatePath) && File.Exists(certificatePath))
-                {
-                    listen.UseHttps(certificatePath, certificatePassword);
-                }
-                else
-                {
-                    listen.UseHttps();
-                }
-            });
-            options.ListenAnyIP(5006, listen => listen.Protocols = HttpProtocols.Http1);
-        }
-        else
-        {
-            if (string.IsNullOrEmpty(certificatePath) || string.IsNullOrEmpty(certificatePassword))
-            {
-                throw new InvalidOperationException(
-                    "Kestrel:Certificates:Default:Path and :Password must be configured outside Development.");
-            }
-
-            options.ListenAnyIP(7084, listen =>
-            {
-                listen.Protocols = HttpProtocols.Http2;
-                listen.UseHttps(certificatePath, certificatePassword);
-            });
-
-            // Plain HTTP/1.1 for health probes and metrics scraping inside the cluster.
-            options.ListenAnyIP(8080, listen => listen.Protocols = HttpProtocols.Http1);
-        }
-    });
+    // Endpoints, protocols, certificates and limits come from the "Kestrel" configuration section.
 
     builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(30));
 
@@ -87,7 +49,11 @@ try
     builder.Services.AddAuthorizationBuilder()
         .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
-    builder.Services.AddHealthChecks().AddDbContextCheck<MedicalDbContext>(tags: ["ready", "db"]);
+    builder.Services.AddMedicalRateLimiting();
+
+    // grpc.health.v1 for gRPC-aware probes and load balancers, plus the HTTP endpoints below.
+    builder.Services.AddGrpcHealthChecks().AddDbContextCheck<MedicalDbContext>(tags: ["ready", "db"]);
+    builder.Services.Configure<GrpcHealthChecksOptions>(options => options.UseHealthChecksCache = false);
 
     builder.Services.AddGrpc(options =>
     {
@@ -100,17 +66,6 @@ try
         builder.Services.AddGrpcReflection();
     }
 
-    builder.Services.AddCors(options =>
-    {
-        options.AddPolicy("AllowGrpcWeb", policy =>
-        {
-            policy.AllowAnyOrigin()
-                .AllowAnyMethod()
-                .AllowAnyHeader()
-                .WithExposedHeaders("Grpc-Status", "Grpc-Message", "Grpc-Encoding", "Grpc-Accept-Encoding");
-        });
-    });
-
     builder.Services.AddOpenTelemetryObservability(builder.Configuration);
 
     var app = builder.Build();
@@ -121,14 +76,13 @@ try
     }
 
     app.UseRouting();
-    app.UseCors("AllowGrpcWeb");
-    app.UseGrpcWeb(new GrpcWebOptions { DefaultEnabled = true });
     app.UseAuthentication();
     app.UseAuthorization();
+    app.UseRateLimiter();
 
-    app.MapPrometheusScrapingEndpoint().AllowAnonymous();
+    app.MapPrometheusScrapingEndpoint().AllowAnonymous().DisableRateLimiting().OnManagementPort(app.Configuration);
 
-    app.MapGrpcService<AuthGrpcService>();
+    app.MapGrpcService<AuthGrpcService>().RequireRateLimiting(RateLimitPolicies.Auth);
     app.MapGrpcService<DoctorGrpcService>();
     app.MapGrpcService<ScheduleGrpcService>();
     app.MapGrpcService<AppointmentGrpcService>();
@@ -140,9 +94,14 @@ try
         app.MapGrpcReflectionService().AllowAnonymous();
     }
 
-    app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
-    app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous();
-    app.MapHealthChecks("/health").AllowAnonymous();
+    app.MapGrpcHealthChecksService().AllowAnonymous().DisableRateLimiting();
+
+    app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false })
+        .AllowAnonymous().DisableRateLimiting().OnManagementPort(app.Configuration);
+    app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") })
+        .AllowAnonymous().DisableRateLimiting().OnManagementPort(app.Configuration);
+    app.MapHealthChecks("/health")
+        .AllowAnonymous().DisableRateLimiting().OnManagementPort(app.Configuration);
 
     app.MapGet("/", () => "Communication with gRPC endpoints must be made through a gRPC client.").AllowAnonymous();
 

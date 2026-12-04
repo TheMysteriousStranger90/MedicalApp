@@ -28,9 +28,13 @@ public sealed class MedicalApiFactory : WebApplicationFactory<Program>, IAsyncLi
     }
 
     /// <summary>A call invoker that sends <paramref name="accessToken"/> as bearer token, or nothing when it is null.</summary>
-    public CallInvoker CreateInvoker(string? accessToken = null)
+    public CallInvoker CreateInvoker(string? accessToken = null) => CreateInvoker(this, accessToken);
+
+    /// <summary>Same as <see cref="CreateInvoker(string?)"/> for a host derived with <c>WithWebHostBuilder</c>.</summary>
+    public static CallInvoker CreateInvoker(WebApplicationFactory<Program> host, string? accessToken = null)
     {
-        var channel = GrpcChannel.ForAddress(Server.BaseAddress, new GrpcChannelOptions { HttpHandler = Server.CreateHandler() });
+        ArgumentNullException.ThrowIfNull(host);
+        var channel = GrpcChannel.ForAddress(host.Server.BaseAddress, new GrpcChannelOptions { HttpHandler = host.Server.CreateHandler() });
         return accessToken is null
             ? channel.CreateCallInvoker()
             : channel.Intercept(metadata =>
@@ -62,5 +66,11 @@ public sealed class MedicalApiFactory : WebApplicationFactory<Program>, IAsyncLi
         builder.UseSetting("Clinic:SlotHorizonDays", "21");
         builder.UseSetting("Database:MigrateOnStartup", "true");
         builder.UseSetting("Database:SeedDemoData", "true");
+        builder.UseSetting("Management:RequireHost", string.Empty);
+
+        // The whole suite shares one client "IP"; dedicated tests lower these limits on their own host.
+        builder.UseSetting("RateLimiting:AuthPermitLimit", "100000");
+        builder.UseSetting("RateLimiting:GeneralTokenLimit", "100000");
+        builder.UseSetting("RateLimiting:GeneralTokensPerPeriod", "100000");
     }
 }

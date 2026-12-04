@@ -24,11 +24,19 @@ internal sealed class IdentityService(UserManager<ApplicationUser> userManager, 
     public async Task<Result<AuthenticatedUser>> CheckCredentialsAsync(string email, string password, CancellationToken cancellationToken)
     {
         var user = await userManager.FindByEmailAsync(email);
-        if (user is null || !user.IsActive || !await userManager.CheckPasswordAsync(user, password))
+        if (user is null || !user.IsActive || await userManager.IsLockedOutAsync(user))
         {
             return AuthErrors.InvalidCredentials;
         }
 
+        if (!await userManager.CheckPasswordAsync(user, password))
+        {
+            // Counts towards the lockout (5 failures lock the account for 15 minutes).
+            await userManager.AccessFailedAsync(user);
+            return AuthErrors.InvalidCredentials;
+        }
+
+        await userManager.ResetAccessFailedCountAsync(user);
         var roles = await userManager.GetRolesAsync(user);
         return new AuthenticatedUser(new UserId(user.Id), user.Email ?? email, [.. roles]);
     }
