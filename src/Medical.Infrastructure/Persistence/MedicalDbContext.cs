@@ -5,6 +5,7 @@ using Medical.Domain.MedicalRecords;
 using Medical.Domain.Patients;
 using Medical.Domain.Schedules;
 using Medical.Infrastructure.Identity;
+using Medical.Infrastructure.Outbox;
 using Medical.Infrastructure.Persistence.Converters;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +25,8 @@ public sealed class MedicalDbContext(DbContextOptions<MedicalDbContext> options)
     public DbSet<Appointment> Appointments => Set<Appointment>();
 
     public DbSet<MedicalRecord> MedicalRecords => Set<MedicalRecord>();
+
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

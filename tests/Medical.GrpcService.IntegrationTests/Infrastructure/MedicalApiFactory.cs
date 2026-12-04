@@ -27,6 +27,13 @@ public sealed class MedicalApiFactory : WebApplicationFactory<Program>, IAsyncLi
         _ = Services;
     }
 
+    /// <summary>
+    /// A connection string for another database on the same SQL Server container, for tests that must not share the
+    /// suite's database. The database is created by the first host that migrates it.
+    /// </summary>
+    public string ConnectionStringFor(string database) =>
+        new SqlConnectionStringBuilder(this.database.GetConnectionString()) { InitialCatalog = database }.ConnectionString;
+
     /// <summary>A call invoker that sends <paramref name="accessToken"/> as bearer token, or nothing when it is null.</summary>
     public CallInvoker CreateInvoker(string? accessToken = null) => CreateInvoker(this, accessToken);
 
@@ -52,13 +59,8 @@ public sealed class MedicalApiFactory : WebApplicationFactory<Program>, IAsyncLi
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        var connectionString = new SqlConnectionStringBuilder(database.GetConnectionString())
-        {
-            InitialCatalog = "MedicalIntegrationTests"
-        }.ConnectionString;
-
         builder.UseEnvironment("Testing");
-        builder.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
+        builder.UseSetting("ConnectionStrings:DefaultConnection", ConnectionStringFor("MedicalIntegrationTests"));
         builder.UseSetting("Jwt:Issuer", "https://medical.tests");
         builder.UseSetting("Jwt:Audience", "https://medical.tests");
         builder.UseSetting("Jwt:SigningKey", signingKey);
@@ -67,6 +69,9 @@ public sealed class MedicalApiFactory : WebApplicationFactory<Program>, IAsyncLi
         builder.UseSetting("Database:MigrateOnStartup", "true");
         builder.UseSetting("Database:SeedDemoData", "true");
         builder.UseSetting("Management:RequireHost", string.Empty);
+
+        // Tests call IOutboxRunner themselves; a background processor would race them for the shared table.
+        builder.UseSetting("Outbox:Enabled", "false");
 
         // The whole suite shares one client "IP"; dedicated tests lower these limits on their own host.
         builder.UseSetting("RateLimiting:AuthPermitLimit", "100000");

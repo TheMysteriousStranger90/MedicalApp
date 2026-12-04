@@ -1,5 +1,6 @@
 using System.Reflection;
 using Medical.Application.Common;
+using Medical.Infrastructure.Outbox;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
@@ -27,7 +28,7 @@ internal static class OpenTelemetryExtensions
             .WithTracing(tracing => tracing
                 .AddAspNetCoreInstrumentation(options => options.Filter = IsWorthTracing)
                 .AddSqlClientInstrumentation()
-                .AddSource(ApplicationTelemetry.Name))
+                .AddSource(ApplicationTelemetry.Name, OutboxTelemetry.Name))
             .WithMetrics(metrics => metrics
                 .AddAspNetCoreInstrumentation()
                 .AddMeter(
@@ -35,7 +36,8 @@ internal static class OpenTelemetryExtensions
                     "Grpc.AspNetCore.Server",
                     "Microsoft.EntityFrameworkCore",
                     "Microsoft.AspNetCore.RateLimiting",
-                    ApplicationTelemetry.Name))
+                    ApplicationTelemetry.Name,
+                    OutboxTelemetry.Name))
             .WithLogging();
 
         if (!string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))

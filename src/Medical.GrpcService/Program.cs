@@ -9,6 +9,7 @@ using Medical.GrpcService.Grpc;
 using Medical.GrpcService.Grpc.Services;
 using Medical.GrpcService.Security;
 using Medical.Infrastructure;
+using Medical.Infrastructure.Outbox;
 using Medical.Infrastructure.Persistence;
 using Medical.Infrastructure.Persistence.Seeding;
 using Microsoft.AspNetCore.Authorization;
@@ -45,6 +46,13 @@ try
     builder.Services.AddOptions<ClinicOptions>().BindConfiguration(ClinicOptions.SectionName).ValidateOnStart();
     builder.Services.AddApplication(builder.Configuration["MediatR:LicenseKey"]);
     builder.Services.AddInfrastructure();
+    builder.Services.AddOutboxHandlersFrom(typeof(ClinicCalendar).Assembly);
+
+    // Off in tests, which call IOutboxRunner themselves. Several instances may run it side by side (claims are leased).
+    if (builder.Configuration.GetValue("Outbox:Enabled", defaultValue: true))
+    {
+        builder.Services.AddOutboxProcessor();
+    }
 
     builder.Services.AddHttpContextAccessor();
     builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();

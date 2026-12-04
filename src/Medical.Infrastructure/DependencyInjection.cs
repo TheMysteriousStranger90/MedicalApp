@@ -6,6 +6,7 @@ using Medical.Application.Features.MedicalRecords;
 using Medical.Application.Features.Patients;
 using Medical.Application.Features.Schedules;
 using Medical.Infrastructure.Identity;
+using Medical.Infrastructure.Outbox;
 using Medical.Infrastructure.Persistence;
 using Medical.Infrastructure.Persistence.Queries;
 using Medical.Infrastructure.Persistence.Repositories;
@@ -67,6 +68,8 @@ public static class DependencyInjection
 
         services.AddScoped<IIdentityService, IdentityService>();
         services.AddSingleton<ITokenService, JwtTokenService>();
+
+        services.AddOutbox();
 
         services.AddScoped<DatabaseInitializer>();
         services.AddScoped<DemoDataSeeder>();
