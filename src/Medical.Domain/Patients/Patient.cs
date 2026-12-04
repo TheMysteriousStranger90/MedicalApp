@@ -14,6 +14,12 @@ public sealed class Patient : AggregateRoot<PatientId>
     private Patient(PatientId id, UserId userId)
         : base(id) => UserId = userId;
 
+    // For EF Core materialization.
+    private Patient()
+        : base(default)
+    {
+    }
+
     public UserId UserId { get; private set; }
 
     public string FullName { get; private set; } = string.Empty;

@@ -7,9 +7,23 @@ namespace Medical.Domain.Schedules;
 public sealed class TimeSlot : Entity<TimeSlotId>
 {
     private TimeSlot(TimeSlotId id, TimeRange range)
-        : base(id) => Range = range;
+        : base(id)
+    {
+        StartsAt = range.Start;
+        EndsAt = range.End;
+    }
 
-    public TimeRange Range { get; private set; }
+    // For EF Core materialization.
+    private TimeSlot()
+        : base(default)
+    {
+    }
+
+    public DateTimeOffset StartsAt { get; private set; }
+
+    public DateTimeOffset EndsAt { get; private set; }
+
+    public TimeRange Range => TimeRange.FromTrusted(StartsAt, EndsAt);
 
     /// <summary>The appointment occupying the slot; null while the slot is free.</summary>
     public AppointmentId? AppointmentId { get; private set; }

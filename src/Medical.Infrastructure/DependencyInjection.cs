@@ -1,0 +1,73 @@
+using Medical.Application.Abstractions.Identity;
+using Medical.Application.Abstractions.Persistence;
+using Medical.Application.Features.Appointments;
+using Medical.Application.Features.Doctors;
+using Medical.Application.Features.MedicalRecords;
+using Medical.Application.Features.Patients;
+using Medical.Application.Features.Schedules;
+using Medical.Infrastructure.Identity;
+using Medical.Infrastructure.Persistence;
+using Medical.Infrastructure.Persistence.Queries;
+using Medical.Infrastructure.Persistence.Repositories;
+using Medical.Infrastructure.Persistence.Seeding;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace Medical.Infrastructure;
+
+public static class DependencyInjection
+{
+    public const string ConnectionStringName = "DefaultConnection";
+
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services)
+    {
+        services.AddOptions<JwtOptions>().BindConfiguration(JwtOptions.SectionName).ValidateOnStart();
+        services.AddSingleton<IValidateOptions<JwtOptions>, JwtOptionsValidator>();
+        services.AddOptions<DatabaseOptions>().BindConfiguration(DatabaseOptions.SectionName);
+
+        // Resolved per context so test hosts can override the connection string.
+        services.AddDbContextPool<MedicalDbContext>((provider, options) =>
+        {
+            var connectionString = provider.GetRequiredService<IConfiguration>().GetConnectionString(ConnectionStringName)
+                ?? throw new InvalidOperationException($"Connection string '{ConnectionStringName}' is not configured.");
+            options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure())
+                .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
+        });
+
+        services.AddIdentityCore<ApplicationUser>(identity =>
+            {
+                identity.User.RequireUniqueEmail = true;
+                identity.Password.RequiredLength = 8;
+                identity.Password.RequireDigit = true;
+                identity.Password.RequireLowercase = true;
+                identity.Password.RequireUppercase = true;
+                identity.Password.RequireNonAlphanumeric = true;
+            })
+            .AddRoles<ApplicationRole>()
+            .AddEntityFrameworkStores<MedicalDbContext>();
+
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IDoctorRepository, DoctorRepository>();
+        services.AddScoped<IPatientRepository, PatientRepository>();
+        services.AddScoped<IScheduleRepository, ScheduleRepository>();
+        services.AddScoped<IAppointmentRepository, AppointmentRepository>();
+        services.AddScoped<IMedicalRecordRepository, MedicalRecordRepository>();
+
+        services.AddScoped<IDoctorQueries, DoctorQueries>();
+        services.AddScoped<IPatientQueries, PatientQueries>();
+        services.AddScoped<IScheduleQueries, ScheduleQueries>();
+        services.AddScoped<IAppointmentQueries, AppointmentQueries>();
+        services.AddScoped<IMedicalRecordQueries, MedicalRecordQueries>();
+
+        services.AddScoped<IIdentityService, IdentityService>();
+        services.AddSingleton<ITokenService, JwtTokenService>();
+
+        services.AddScoped<DatabaseInitializer>();
+        services.AddScoped<DemoDataSeeder>();
+
+        return services;
+    }
+}

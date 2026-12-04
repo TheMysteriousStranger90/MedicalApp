@@ -3,7 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace Medical.Domain.Common;
 
 /// <summary>The outcome of an operation that can fail in an expected way.</summary>
-public class Result
+public class Result : IFailureFactory<Result>
 {
     private readonly Error? error;
 
@@ -33,4 +33,6 @@ public class Result
     }
 
     public static implicit operator Result(Error error) => Failure(error);
+
+    static Result IFailureFactory<Result>.CreateFailure(Error failure) => Failure(failure);
 }

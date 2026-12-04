@@ -6,6 +6,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Medical.Domain\Medical.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Medical.Application\Medical.Application.csproj" />
+    <ProjectReference Include="..\..\src\Medical.Infrastructure\Medical.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

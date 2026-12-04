@@ -20,10 +20,11 @@ services:
       ConnectionStrings__DefaultConnection: >-
         Server=db,1433;Database=Medical.GrpcServiceDB;
         User Id=sa;Password=${MSSQL_SA_PASSWORD};
-        MultipleActiveResultSets=true;TrustServerCertificate=true
-      Token__Key: "${TOKEN_SECRET_KEY}"
-      Token__Issuer: "https://${GRPC_HOST}:7084"
-      Token__Audience: "https://${GRPC_HOST}:7084"
+        TrustServerCertificate=true
+      MediatR__LicenseKey: "${MEDIATR_LICENSE_KEY:-}"
+      Jwt__SigningKey: "${TOKEN_SECRET_KEY}"
+      Jwt__Issuer: "https://${GRPC_HOST}:7084"
+      Jwt__Audience: "https://${GRPC_HOST}:7084"
     restart: always
 
   client:

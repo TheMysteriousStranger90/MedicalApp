@@ -28,6 +28,14 @@ public sealed class Schedule : AggregateRoot<ScheduleId>
         IsAvailable = true;
     }
 
+    // For EF Core materialization.
+    private Schedule()
+        : base(default)
+    {
+        Hours = null!;
+        Validity = null!;
+    }
+
     public DoctorId DoctorId { get; private set; }
 
     public DayOfWeek DayOfWeek { get; private set; }

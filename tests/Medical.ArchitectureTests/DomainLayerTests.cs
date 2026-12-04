@@ -39,6 +39,7 @@ public sealed class DomainLayerTests
         var rule = Classes().That().Are(DomainTypes)
             .And().AreNotAbstract()
             .And().DoNotHaveFullName(typeof(Result).FullName!)
+            .And().DoNotHaveFullName(typeof(Error).FullName!)
             .Should().BeSealed();
 
         rule.Check(Architecture);

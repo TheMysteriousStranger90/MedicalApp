@@ -17,17 +17,26 @@ public sealed class Appointment : AggregateRoot<AppointmentId>
     {
         DoctorId = doctorId;
         PatientId = patientId;
-        Period = period;
+        StartsAt = period.Start;
+        EndsAt = period.End;
         Fee = fee;
         CreatedAt = createdAt;
         Status = AppointmentStatus.Scheduled;
     }
 
+    // For EF Core materialization.
+    private Appointment()
+        : base(default) => Fee = null!;
+
     public DoctorId DoctorId { get; private set; }
 
     public PatientId PatientId { get; private set; }
 
-    public TimeRange Period { get; private set; }
+    public DateTimeOffset StartsAt { get; private set; }
+
+    public DateTimeOffset EndsAt { get; private set; }
+
+    public TimeRange Period => TimeRange.FromTrusted(StartsAt, EndsAt);
 
     public AppointmentStatus Status { get; private set; }
 
@@ -88,7 +97,7 @@ public sealed class Appointment : AggregateRoot<AppointmentId>
             return AppointmentErrors.NotScheduled;
         }
 
-        if (Period.Start <= now)
+        if (StartsAt <= now)
         {
             return AppointmentErrors.AlreadyStarted;
         }
@@ -118,7 +127,7 @@ public sealed class Appointment : AggregateRoot<AppointmentId>
             return AppointmentErrors.NotAssignedDoctor;
         }
 
-        if (now < Period.Start)
+        if (now < StartsAt)
         {
             return AppointmentErrors.NotStarted;
         }

@@ -22,6 +22,12 @@ public sealed class MedicalRecord : AggregateRoot<MedicalRecordId>
         CreatedAt = createdAt;
     }
 
+    // For EF Core materialization.
+    private MedicalRecord()
+        : base(default)
+    {
+    }
+
     public PatientId PatientId { get; private set; }
 
     /// <summary>The doctor who wrote the record.</summary>

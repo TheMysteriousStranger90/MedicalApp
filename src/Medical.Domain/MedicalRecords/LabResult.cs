@@ -15,6 +15,15 @@ public sealed class LabResult : Entity<LabResultId>
         IsAbnormal = isAbnormal;
     }
 
+    // For EF Core materialization.
+    private LabResult()
+        : base(default)
+    {
+        TestName = null!;
+        TestResult = null!;
+        ReferenceRange = null!;
+    }
+
     public string TestName { get; private set; }
 
     public string TestResult { get; private set; }

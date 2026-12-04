@@ -47,10 +47,11 @@ services:
       ConnectionStrings__DefaultConnection: >-
         Server=db,1433;Database=Medical.GrpcServiceDB;
         User Id=sa;Password=${MSSQL_SA_PASSWORD};
-        MultipleActiveResultSets=true;TrustServerCertificate=true
-      Token__Key: "${TOKEN_SECRET_KEY:?Set TOKEN_SECRET_KEY in .env}"
-      Token__Issuer: https://localhost:7084
-      Token__Audience: https://localhost:7084
+        TrustServerCertificate=true
+      MediatR__LicenseKey: "${MEDIATR_LICENSE_KEY:-}"
+      Jwt__SigningKey: "${TOKEN_SECRET_KEY:?Set TOKEN_SECRET_KEY in .env}"
+      Jwt__Issuer: https://localhost:7084
+      Jwt__Audience: https://localhost:7084
     ports:
       - "7084:7084"
     healthcheck:

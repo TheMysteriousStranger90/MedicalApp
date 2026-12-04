@@ -17,6 +17,10 @@ public sealed class Doctor : AggregateRoot<DoctorId>
         IsActive = true;
     }
 
+    // For EF Core materialization.
+    private Doctor()
+        : base(default) => ConsultationFee = null!;
+
     public UserId UserId { get; private set; }
 
     public string FullName { get; private set; } = string.Empty;

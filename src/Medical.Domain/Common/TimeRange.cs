@@ -18,5 +18,8 @@ public sealed record TimeRange
     public static Result<TimeRange> Create(DateTimeOffset start, DateTimeOffset end) =>
         start < end ? new TimeRange(start.ToUniversalTime(), end.ToUniversalTime()) : TimeRangeErrors.EndNotAfterStart;
 
+    /// <summary>Rebuilds a range from values that were validated before they were stored.</summary>
+    internal static TimeRange FromTrusted(DateTimeOffset start, DateTimeOffset end) => new(start, end);
+
     public bool Overlaps(TimeRange other) => Start < other.End && other.Start < End;
 }
