@@ -3,6 +3,7 @@ using Medical.Application.Abstractions.Persistence;
 using Medical.Application.Features.Appointments;
 using Medical.Application.Features.Doctors;
 using Medical.Application.Features.MedicalRecords;
+using Medical.Application.Features.Notifications.Appointments;
 using Medical.Application.Features.Patients;
 using Medical.Application.Features.Schedules;
 using Medical.Infrastructure.Identity;
@@ -12,6 +13,7 @@ using Medical.Infrastructure.Persistence;
 using Medical.Infrastructure.Persistence.Queries;
 using Medical.Infrastructure.Persistence.Repositories;
 using Medical.Infrastructure.Persistence.Seeding;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -52,7 +54,18 @@ public static class DependencyInjection
                 identity.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             })
             .AddRoles<ApplicationRole>()
-            .AddEntityFrameworkStores<MedicalDbContext>();
+            .AddEntityFrameworkStores<MedicalDbContext>()
+            .AddDefaultTokenProviders();
+
+        // E-mail confirmation links stay valid for a day.
+        services.Configure<DataProtectionTokenProviderOptions>(tokens => tokens.TokenLifespan = TimeSpan.FromHours(24));
+
+        // Identity tokens are protected with these keys. They live in the database, so tokens survive restarts and
+        // work on every instance; the fixed application name keeps them readable when the content root changes. The host
+        // encrypts them with its certificate when one is configured.
+        services.AddDataProtection()
+            .SetApplicationName("Medical.GrpcService")
+            .PersistKeysToDbContext<MedicalDbContext>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IDoctorRepository, DoctorRepository>();
@@ -66,6 +79,7 @@ public static class DependencyInjection
         services.AddScoped<IScheduleQueries, ScheduleQueries>();
         services.AddScoped<IAppointmentQueries, AppointmentQueries>();
         services.AddScoped<IMedicalRecordQueries, MedicalRecordQueries>();
+        services.AddScoped<INotificationQueries, NotificationQueries>();
 
         services.AddScoped<IIdentityService, IdentityService>();
         services.AddSingleton<ITokenService, JwtTokenService>();

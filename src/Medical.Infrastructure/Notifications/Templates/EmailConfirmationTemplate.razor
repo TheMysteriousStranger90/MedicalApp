@@ -1,0 +1,17 @@
+@using Medical.Application.Features.Notifications.EmailConfirmation
+@* Confirmation of the e-mail address: a link only, never names or medical data. *@
+<EmailLayout Title="@EmailConfirmationEmail.Subject">
+    <h1 style="margin:0 0 16px 0;font-size:20px;color:#1f6f8b;">Confirm your e-mail address</h1>
+    <p style="margin:0 0 16px 0;">Please confirm the e-mail address of your MedicalApp account. We send appointment notifications only to confirmed addresses.</p>
+    <p style="margin:0 0 24px 0;">
+        <a href="@Model.ConfirmUrl" style="display:inline-block;padding:10px 20px;background-color:#1f6f8b;color:#ffffff;text-decoration:none;border-radius:4px;">Confirm e-mail address</a>
+    </p>
+    <p style="margin:0 0 8px 0;font-size:13px;color:#6b7782;">If the button does not work, copy this link into your browser:</p>
+    <p style="margin:0 0 16px 0;font-size:13px;word-break:break-all;"><a href="@Model.ConfirmUrl" style="color:#1f6f8b;">@Model.ConfirmUrl</a></p>
+    <p style="margin:0;font-size:13px;color:#6b7782;">The link is valid for 24 hours. If you did not create a MedicalApp account, you can ignore this e-mail.</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired]
+    public EmailConfirmationEmail Model { get; set; } = default!;
+}

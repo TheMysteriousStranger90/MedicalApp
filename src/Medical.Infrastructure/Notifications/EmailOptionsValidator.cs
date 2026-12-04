@@ -35,9 +35,9 @@ internal sealed class EmailOptionsValidator(IOptions<OutboxOptions> outbox) : IV
             failures.Add("Email:Security must be None, StartTls or SslOnConnect.");
         }
 
-        if (!MailboxAddress.TryParse(options.FromAddress, out var from) || from is null || !from.Address.Contains('@', StringComparison.Ordinal))
+        if (!IsBareAddress(options.FromAddress))
         {
-            failures.Add("Email:FromAddress must be a valid e-mail address.");
+            failures.Add("Email:FromAddress must be a bare e-mail address such as no-reply@clinic.example (no display name or brackets; set Email:FromName for the name).");
         }
 
         if (!string.IsNullOrEmpty(options.UserName) && string.IsNullOrEmpty(options.Password))
@@ -47,4 +47,15 @@ internal sealed class EmailOptionsValidator(IOptions<OutboxOptions> outbox) : IV
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
+
+    /// <summary>
+    /// An addr-spec only: the sender builds the From mailbox from it and the calendar invite puts it after
+    /// <c>mailto:</c>, so a display-name form such as <c>MedicalApp &lt;no-reply@clinic&gt;</c> would break both.
+    /// </summary>
+    private static bool IsBareAddress(string? value) =>
+        MailboxAddress.TryParse(value, out var mailbox)
+        && mailbox is not null
+        && string.IsNullOrEmpty(mailbox.Name)
+        && mailbox.Address.Contains('@', StringComparison.Ordinal)
+        && string.Equals(mailbox.Address, value?.Trim(), StringComparison.Ordinal);
 }

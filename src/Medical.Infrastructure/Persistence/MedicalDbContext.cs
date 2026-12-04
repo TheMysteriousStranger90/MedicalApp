@@ -7,14 +7,18 @@ using Medical.Domain.Schedules;
 using Medical.Infrastructure.Identity;
 using Medical.Infrastructure.Outbox;
 using Medical.Infrastructure.Persistence.Converters;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Medical.Infrastructure.Persistence;
 
-/// <summary>The single database of MedicalApp: clinical aggregates plus the ASP.NET Core Identity tables.</summary>
+/// <summary>
+/// The single database of MedicalApp: clinical aggregates, the ASP.NET Core Identity tables, the outbox and the Data
+/// Protection keys.
+/// </summary>
 public sealed class MedicalDbContext(DbContextOptions<MedicalDbContext> options)
-    : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>(options)
+    : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>(options), IDataProtectionKeyContext
 {
     public DbSet<Doctor> Doctors => Set<Doctor>();
 
@@ -27,6 +31,9 @@ public sealed class MedicalDbContext(DbContextOptions<MedicalDbContext> options)
     public DbSet<MedicalRecord> MedicalRecords => Set<MedicalRecord>();
 
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
+    /// <summary>The key ring that protects Identity tokens (e-mail confirmation), shared by all instances.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

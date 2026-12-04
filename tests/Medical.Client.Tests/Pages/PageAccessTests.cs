@@ -27,6 +27,8 @@ public sealed class PageAccessTests(ClientAppFactory factory)
     [InlineData("/Privacy")]
     [InlineData("/Account/Login")]
     [InlineData("/Account/Register")]
+    [InlineData("/Account/AccessDenied")]
+    [InlineData("/Account/ConfirmEmail")]
     public async Task Get_PublicPageAsAnonymous_ReturnsOk(string path)
     {
         var response = await client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);

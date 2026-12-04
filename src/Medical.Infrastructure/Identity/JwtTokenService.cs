@@ -26,6 +26,7 @@ internal sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider
             new(MedicalClaimTypes.Subject, user.UserId.ToString()),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new(MedicalClaimTypes.Email, user.Email),
+            new(MedicalClaimTypes.EmailVerified, user.EmailConfirmed ? "true" : "false", ClaimValueTypes.Boolean),
             .. user.Roles.Select(role => new Claim(MedicalClaimTypes.Role, role))
         ];
 

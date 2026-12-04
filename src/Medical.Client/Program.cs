@@ -45,7 +45,11 @@ try
             options.Conventions.AllowAnonymousToPage("/Privacy");
             options.Conventions.AllowAnonymousToPage("/Error");
             options.Conventions.AllowAnonymousToPage("/StatusCode");
-            options.Conventions.AllowAnonymousToFolder("/Account");
+            options.Conventions.AllowAnonymousToPage("/Account/Login");
+            options.Conventions.AllowAnonymousToPage("/Account/Register");
+            options.Conventions.AllowAnonymousToPage("/Account/Logout");
+            options.Conventions.AllowAnonymousToPage("/Account/AccessDenied");
+            options.Conventions.AllowAnonymousToPage("/Account/ConfirmEmail");
             options.Conventions.AuthorizeFolder("/Schedule", Policies.Doctor);
             options.Conventions.AuthorizeFolder("/Patients", Policies.DoctorOrAdministrator);
             options.Conventions.AuthorizePage("/MedicalRecords/Create", Policies.Doctor);

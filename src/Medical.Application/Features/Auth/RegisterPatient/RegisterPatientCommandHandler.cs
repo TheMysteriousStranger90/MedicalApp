@@ -3,16 +3,21 @@ using Medical.Application.Abstractions.Identity;
 using Medical.Application.Abstractions.Messaging;
 using Medical.Application.Abstractions.Persistence;
 using Medical.Application.Common;
+using Medical.Application.Features.Notifications.EmailConfirmation;
 using Medical.Domain.Common;
 using Medical.Domain.Patients;
 
 namespace Medical.Application.Features.Auth.RegisterPatient;
 
-/// <summary>Creates the sign-in account and the patient profile in one transaction, then signs the patient in.</summary>
+/// <summary>
+/// Creates the sign-in account, the patient profile and the request for a confirmation e-mail in one transaction, then
+/// signs the patient in (an unconfirmed address does not block sign-in).
+/// </summary>
 internal sealed class RegisterPatientCommandHandler(
     IIdentityService identityService,
     ITokenService tokenService,
     IPatientRepository patients,
+    IOutbox outbox,
     IUnitOfWork unitOfWork,
     ClinicCalendar calendar) : ICommandHandler<RegisterPatientCommand, AuthenticationResult>
 {
@@ -37,6 +42,7 @@ internal sealed class RegisterPatientCommandHandler(
                 }
 
                 patients.Add(patient.Value);
+                outbox.Enqueue(new EmailConfirmationRequested(userId.Value.Value));
                 var saved = await unitOfWork.SaveChangesAsync(ct);
                 return saved.IsSuccess ? patient : Result.Failure<Patient>(saved.Error);
             },
@@ -48,8 +54,9 @@ internal sealed class RegisterPatientCommandHandler(
         }
 
         var patient = registered.Value;
-        var user = new AuthenticatedUser(patient.UserId, command.Email, [Roles.Patient]);
+        var user = new AuthenticatedUser(patient.UserId, command.Email, [Roles.Patient], EmailConfirmed: false);
         var token = tokenService.Issue(user, null, patient.Id);
-        return new AuthenticationResult(token.Token, token.ExpiresAt, patient.UserId.Value, user.Roles, null, patient.Id.Value);
+        return new AuthenticationResult(
+            token.Token, token.ExpiresAt, patient.UserId.Value, user.Roles, null, patient.Id.Value, EmailVerified: false);
     }
 }

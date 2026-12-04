@@ -25,6 +25,7 @@ internal sealed class LoginCommandHandler(
         var patientId = await patients.FindIdByUserIdAsync(user.UserId, cancellationToken);
         var token = tokenService.Issue(user, doctorId, patientId);
 
-        return new AuthenticationResult(token.Token, token.ExpiresAt, user.UserId.Value, user.Roles, doctorId?.Value, patientId?.Value);
+        return new AuthenticationResult(
+            token.Token, token.ExpiresAt, user.UserId.Value, user.Roles, doctorId?.Value, patientId?.Value, user.EmailConfirmed);
     }
 }

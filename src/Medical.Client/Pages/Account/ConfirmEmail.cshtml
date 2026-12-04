@@ -1,0 +1,45 @@
+@page
+@model ConfirmEmailModel
+@{
+    ViewData["Title"] = "Confirm e-mail";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card p-4 text-center">
+            @if (Model.Confirmed)
+            {
+                <h1 class="h3 mb-3 text-success"><i class="fas fa-check-circle me-2"></i> E-mail confirmed</h1>
+                <p class="lead">Your e-mail address is confirmed.</p>
+                <a asp-page="/Index" class="btn btn-primary">Continue</a>
+            }
+            else if (Model.CanConfirm)
+            {
+                <h1 class="h3 mb-3"><i class="fas fa-envelope me-2"></i> Confirm your e-mail address</h1>
+                <p class="lead">Press the button to confirm that this e-mail address is yours.</p>
+                <form asp-page="/Account/ConfirmEmail" method="post">
+                    <input type="hidden" name="userId" value="@Model.UserId" />
+                    <input type="hidden" name="token" value="@Model.Token" />
+                    <button type="submit" class="btn btn-primary">Confirm my e-mail address</button>
+                </form>
+            }
+            else
+            {
+                <h1 class="h3 mb-3 text-danger"><i class="fas fa-envelope-open me-2"></i> E-mail not confirmed</h1>
+                <p class="lead">@Model.ErrorMessage</p>
+                @if (User.HasUnconfirmedEmail())
+                {
+                    <form asp-page="/Account/ResendConfirmation" method="post">
+                        <input type="hidden" name="returnUrl" value="@Url.Page("/Index")" />
+                        <button type="submit" class="btn btn-primary">Send a new confirmation e-mail</button>
+                    </form>
+                }
+                else if (User.Identity?.IsAuthenticated != true)
+                {
+                    <p>Sign in to request a new confirmation e-mail.</p>
+                    <a asp-page="/Account/Login" class="btn btn-primary">Login</a>
+                }
+            }
+        </div>
+    </div>
+</div>

@@ -9,5 +9,9 @@ public static class AuthErrors
 
     public static readonly Error EmailTaken = Error.Conflict("auth.email-taken", "An account with this e-mail already exists.");
 
+    /// <summary>Wrong, expired or malformed token, or an unknown account: one answer, so accounts cannot be probed.</summary>
+    public static readonly Error InvalidConfirmationToken =
+        Error.Validation("auth.invalid-confirmation-token", "The confirmation link is invalid or has expired.");
+
     public static Error WeakPassword(string details) => Error.Validation("auth.weak-password", details);
 }

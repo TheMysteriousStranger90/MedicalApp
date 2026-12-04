@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography.X509Certificates;
 using Grpc.AspNetCore.HealthChecks;
 using Medical.Application;
 using Medical.Application.Abstractions.Authentication;
@@ -13,6 +14,7 @@ using Medical.Infrastructure.Outbox;
 using Medical.Infrastructure.Persistence;
 using Medical.Infrastructure.Persistence.Seeding;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
 using Serilog.Events;
@@ -44,8 +46,19 @@ try
 
     builder.Services.AddSingleton(TimeProvider.System);
     builder.Services.AddOptions<ClinicOptions>().BindConfiguration(ClinicOptions.SectionName).ValidateOnStart();
+    builder.Services.AddOptions<NotificationOptions>().BindConfiguration(NotificationOptions.SectionName).ValidateOnStart();
     builder.Services.AddApplication(builder.Configuration["MediatR:LicenseKey"]);
     builder.Services.AddInfrastructure();
+
+    // Infrastructure keeps the Data Protection keys (they protect e-mail confirmation tokens) in the database. Encrypt
+    // them at rest with the server certificate when one is configured (Docker), so backups and exports of the database
+    // do not carry usable keys. Without it (local development, tests) they stay in plain text and a warning is logged.
+    // Changing the certificate makes older keys unreadable: only confirmation links from the last 24 hours break.
+    if (builder.Configuration["Kestrel:Certificates:Default:Path"] is { Length: > 0 } certificatePath)
+    {
+        builder.Services.AddDataProtection().ProtectKeysWithCertificate(X509CertificateLoader.LoadPkcs12FromFile(
+            certificatePath, builder.Configuration["Kestrel:Certificates:Default:Password"]));
+    }
     builder.Services.AddOutboxHandlersFrom(typeof(ClinicCalendar).Assembly);
 
     // Off in tests, which call IOutboxRunner themselves. Several instances may run it side by side (claims are leased).

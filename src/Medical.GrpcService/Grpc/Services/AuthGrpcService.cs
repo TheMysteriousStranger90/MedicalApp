@@ -1,12 +1,18 @@
 using Grpc.Core;
 using MediatR;
+using Medical.Application.Features.Auth.ConfirmEmail;
 using Medical.Application.Features.Auth.Login;
 using Medical.Application.Features.Auth.RegisterPatient;
+using Medical.Application.Features.Auth.ResendEmailConfirmation;
 using Medical.Contracts.V1;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Medical.GrpcService.Grpc.Services;
 
+/// <summary>
+/// Anonymous at the transport level so a caller can sign in; requests that need a signed-in caller
+/// (<see cref="ResendEmailConfirmationCommand"/>) are refused by the application's authorization behavior.
+/// </summary>
 [AllowAnonymous]
 internal sealed class AuthGrpcService(ISender sender) : AuthService.AuthServiceBase
 {
@@ -36,5 +42,25 @@ internal sealed class AuthGrpcService(ISender sender) : AuthService.AuthServiceB
 
         var result = await sender.Send(command, context.CancellationToken);
         return new RegisterPatientResponse { AccessToken = result.Unwrap().ToContract() };
+    }
+
+    public override async Task<ConfirmEmailResponse> ConfirmEmail(ConfirmEmailRequest request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var command = new ConfirmEmailCommand(RequestParsing.ParseId(request.UserId, "user_id"), request.Token);
+        (await sender.Send(command, context.CancellationToken)).Unwrap();
+        return new ConfirmEmailResponse();
+    }
+
+    public override async Task<ResendEmailConfirmationResponse> ResendEmailConfirmation(
+        ResendEmailConfirmationRequest request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        (await sender.Send(new ResendEmailConfirmationCommand(), context.CancellationToken)).Unwrap();
+        return new ResendEmailConfirmationResponse();
     }
 }

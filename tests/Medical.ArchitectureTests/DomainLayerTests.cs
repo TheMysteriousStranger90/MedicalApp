@@ -22,6 +22,8 @@ public sealed class DomainLayerTests
     [InlineData("Grpc")]
     [InlineData("Google.Protobuf")]
     [InlineData("MediatR")]
+    [InlineData("MailKit")]
+    [InlineData("MimeKit")]
     [InlineData("Medical.Contracts")]
     [InlineData("Medical.Application")]
     [InlineData("Medical.Infrastructure")]

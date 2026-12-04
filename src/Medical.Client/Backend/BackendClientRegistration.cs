@@ -19,7 +19,8 @@ internal static class BackendClientRegistration
         services.AddSingleton<IValidateOptions<BackendOptions>, BackendOptionsValidator>();
         services.AddTransient<CallDefaultsInterceptor>();
 
-        AddClient<AuthService.AuthServiceClient>(services, sendAccessToken: false);
+        // Sign-in and registration are anonymous; ResendEmailConfirmation needs the signed-in user's token.
+        AddClient<AuthService.AuthServiceClient>(services, sendAccessToken: true);
         AddClient<Health.HealthClient>(services, sendAccessToken: false);
         AddClient<DoctorService.DoctorServiceClient>(services, sendAccessToken: true);
         AddClient<ScheduleService.ScheduleServiceClient>(services, sendAccessToken: true);

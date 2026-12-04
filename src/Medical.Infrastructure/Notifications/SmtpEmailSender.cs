@@ -13,10 +13,13 @@ namespace Medical.Infrastructure.Notifications;
 /// <summary>
 /// Sends one e-mail per call over a fresh SMTP connection (the volume is low and a long-lived connection would have to
 /// survive idle timeouts). Never logs addresses, names or the password: only the outbox message id and error codes.
+/// Once the server has accepted the message the result is success, whatever happens on QUIT: a retry would send a
+/// second e-mail (and a second invite).
 /// </summary>
 internal sealed partial class SmtpEmailSender(IOptions<EmailOptions> options, TimeProvider clock, ILogger<SmtpEmailSender> logger) : IEmailSender
 {
     private static readonly TimeSpan NetworkTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan QuitTimeout = TimeSpan.FromSeconds(5);
 
     public async Task<Result> SendAsync(EmailMessage message, CancellationToken cancellationToken)
     {
@@ -40,8 +43,6 @@ internal sealed partial class SmtpEmailSender(IOptions<EmailOptions> options, Ti
             }
 
             await client.SendAsync(mime, cancellationToken);
-            await client.DisconnectAsync(quit: true, cancellationToken);
-            return Result.Success();
         }
         catch (SmtpCommandException exception) when (
             exception.ErrorCode is SmtpErrorCode.SenderNotAccepted or SmtpErrorCode.RecipientNotAccepted
@@ -60,6 +61,28 @@ internal sealed partial class SmtpEmailSender(IOptions<EmailOptions> options, Ti
         {
             return Failed(message, NotificationErrors.SmtpUnavailable, exception.GetType().Name);
         }
+
+        await DisconnectQuietlyAsync(client, message.MessageId);
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Says goodbye after the message was accepted. Best effort and deliberately not tied to the caller's token: the
+    /// outbox lease firing now must not turn a delivered e-mail into a retry. A short timeout of its own bounds it.
+    /// </summary>
+    private async Task DisconnectQuietlyAsync(SmtpClient client, Guid messageId)
+    {
+        using var timeout = new CancellationTokenSource(QuitTimeout, clock);
+        try
+        {
+            await client.DisconnectAsync(quit: true, timeout.Token);
+        }
+        catch (Exception exception) when (exception is IOException or SocketException or SmtpCommandException
+            or SmtpProtocolException or OperationCanceledException)
+        {
+            var exceptionType = exception.GetType().Name;
+            LogQuitFailed(logger, messageId, exceptionType);
+        }
     }
 
     private MimeMessage Build(EmailMessage message, MailboxAddress recipient, EmailOptions settings)
@@ -70,7 +93,7 @@ internal sealed partial class SmtpEmailSender(IOptions<EmailOptions> options, Ti
             Date = clock.GetUtcNow(),
             MessageId = $"{message.MessageId:D}@medicalapp"
         };
-        mime.From.Add(new MailboxAddress(settings.FromName, settings.FromAddress));
+        mime.From.Add(new MailboxAddress(settings.FromName, settings.FromAddress.Trim()));
         mime.To.Add(recipient);
 
         // multipart/alternative (text, then html) plus attachments; BodyBuilder picks multipart/mixed when there are any.
@@ -100,4 +123,7 @@ internal sealed partial class SmtpEmailSender(IOptions<EmailOptions> options, Ti
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Sending e-mail of outbox message {MessageId} failed: {ErrorCode} ({ExceptionType})")]
     private static partial void LogFailed(ILogger logger, Guid messageId, string errorCode, string exceptionType);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "E-mail of outbox message {MessageId} was accepted; closing the SMTP session failed ({ExceptionType})")]
+    private static partial void LogQuitFailed(ILogger logger, Guid messageId, string exceptionType);
 }

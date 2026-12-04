@@ -47,7 +47,8 @@ internal static class ContractMapping
             ExpireTime = Timestamp.FromDateTimeOffset(result.ExpiresAt),
             UserId = result.UserId.ToString(),
             DoctorId = result.DoctorId?.ToString() ?? string.Empty,
-            PatientId = result.PatientId?.ToString() ?? string.Empty
+            PatientId = result.PatientId?.ToString() ?? string.Empty,
+            EmailVerified = result.EmailVerified
         };
         token.Roles.AddRange(result.Roles);
         return token;

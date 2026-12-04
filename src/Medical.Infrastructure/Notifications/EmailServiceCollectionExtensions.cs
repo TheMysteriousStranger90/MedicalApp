@@ -1,4 +1,7 @@
 using Medical.Application.Abstractions.Notifications;
+using Medical.Application.Features.Notifications.Appointments;
+using Medical.Application.Features.Notifications.EmailConfirmation;
+using Medical.Infrastructure.Notifications.Templates;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -20,13 +23,19 @@ internal static class EmailServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>The SMTP sender, the Razor renderer and their options; called by <c>AddInfrastructure</c>.</summary>
+    /// <summary>The SMTP sender, the Razor renderer, the calendar invite writer, their options and the templates; called by <c>AddInfrastructure</c>.</summary>
     public static IServiceCollection AddEmail(this IServiceCollection services)
     {
         services.AddOptions<EmailOptions>().BindConfiguration(EmailOptions.SectionName).ValidateOnStart();
         services.AddSingleton<IValidateOptions<EmailOptions>, EmailOptionsValidator>();
 
         _ = RegistryOf(services);
+        services.AddEmailTemplate<EmailConfirmationEmail, EmailConfirmationTemplate>();
+        services.AddEmailTemplate<AppointmentBookedEmail, AppointmentBookedTemplate>();
+        services.AddEmailTemplate<AppointmentCancelledEmail, AppointmentCancelledTemplate>();
+        services.AddEmailTemplate<AppointmentReminderEmail, AppointmentReminderTemplate>();
+        services.AddEmailTemplate<AppointmentCompletedEmail, AppointmentCompletedTemplate>();
+        services.AddSingleton<ICalendarInviteWriter, IcsCalendarInviteWriter>();
         services.AddSingleton<IEmailSender, SmtpEmailSender>();
         services.AddSingleton<IEmailRenderer, RazorEmailRenderer>();
         return services;

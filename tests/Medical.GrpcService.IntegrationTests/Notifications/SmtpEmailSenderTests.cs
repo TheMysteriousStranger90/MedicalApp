@@ -74,6 +74,57 @@ public sealed class SmtpEmailSenderTests(MailpitContainer mailpit) : IClassFixtu
             () => sender.SendAsync(SimpleMessage($"{Guid.NewGuid():N}@example.test"), cancelled.Token));
     }
 
+    [Fact]
+    public async Task SendAsync_ConnectionDroppedOnQuitAfterMessageAccepted_ReturnsSuccess()
+    {
+        await using var server = new FakeSmtpServer();
+        var sender = CreateSender(IPAddress.Loopback.ToString(), server.Port);
+
+        var result = await sender.SendAsync(SimpleMessage("someone@example.test"), CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(1, server.AcceptedMessages);
+    }
+
+    [Fact]
+    public async Task SendAsync_TokenCancelledDuringQuitAfterMessageAccepted_ReturnsSuccess()
+    {
+        using var lease = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+        await using var server = new FakeSmtpServer(onQuit: lease.Cancel);
+        var sender = CreateSender(IPAddress.Loopback.ToString(), server.Port);
+
+        var result = await sender.SendAsync(SimpleMessage("someone@example.test"), lease.Token);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(1, server.AcceptedMessages);
+    }
+
+    [Fact]
+    public async Task SendAsync_RecipientRejectedPermanently_ReturnsRecipientRejected()
+    {
+        await using var server = new FakeSmtpServer(recipientReply: "550 5.1.1 No such user");
+        var sender = CreateSender(IPAddress.Loopback.ToString(), server.Port);
+
+        var result = await sender.SendAsync(SimpleMessage("someone@example.test"), CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(NotificationErrors.RecipientRejected, result.Error);
+        Assert.Equal(0, server.AcceptedMessages);
+    }
+
+    [Fact]
+    public async Task SendAsync_RecipientDeferred_ReturnsSmtpUnavailable()
+    {
+        await using var server = new FakeSmtpServer(recipientReply: "451 4.3.0 Try again later");
+        var sender = CreateSender(IPAddress.Loopback.ToString(), server.Port);
+
+        var result = await sender.SendAsync(SimpleMessage("someone@example.test"), CancellationToken);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(NotificationErrors.SmtpUnavailable, result.Error);
+        Assert.Equal(0, server.AcceptedMessages);
+    }
+
     private static EmailMessage SimpleMessage(string to) =>
         new(to, "Subject", "<p>Body</p>", "Body", [], Guid.NewGuid());
 

@@ -14,6 +14,9 @@ public static class NotificationErrors
     public static readonly Error EmailNotConfirmed =
         Error.RuleViolation("notifications.email-not-confirmed", "The recipient's e-mail address is not confirmed.");
 
+    public static readonly Error RecipientNotFound =
+        Error.NotFound("notifications.recipient-not-found", "The recipient's account no longer exists.");
+
     public static readonly Error Outdated =
         Error.RuleViolation("notifications.outdated", "The notification no longer applies to the current state of the appointment.");
 }

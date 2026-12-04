@@ -11,7 +11,7 @@ services:
   mailpit:
     image: axllent/mailpit:v1.34.1
     ports:
-      - "8025:8025"
+      - "127.0.0.1:8025:8025"
     restart: unless-stopped
 
   grpcservice:

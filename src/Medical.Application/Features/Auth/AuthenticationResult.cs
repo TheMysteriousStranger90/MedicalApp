@@ -6,4 +6,5 @@ public sealed record AuthenticationResult(
     Guid UserId,
     IReadOnlyList<string> Roles,
     Guid? DoctorId,
-    Guid? PatientId);
+    Guid? PatientId,
+    bool EmailVerified);

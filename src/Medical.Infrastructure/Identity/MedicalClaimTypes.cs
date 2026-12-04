@@ -8,4 +8,7 @@ public static class MedicalClaimTypes
     public const string Email = "email";
     public const string DoctorId = "doctor_id";
     public const string PatientId = "patient_id";
+
+    /// <summary>Whether the e-mail address was confirmed when the token was issued (JSON boolean).</summary>
+    public const string EmailVerified = "email_verified";
 }

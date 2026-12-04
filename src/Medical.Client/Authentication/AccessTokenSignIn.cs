@@ -20,6 +20,7 @@ public static class AccessTokenSignIn
         [
             new(ClientClaimTypes.UserId, token.UserId),
             new(ClientClaimTypes.Email, email),
+            new(ClientClaimTypes.EmailVerified, token.EmailVerified ? "true" : "false"),
             .. token.Roles.Select(role => new Claim(ClientClaimTypes.Role, role))
         ];
         if (!string.IsNullOrEmpty(token.DoctorId))
@@ -43,5 +44,30 @@ public static class AccessTokenSignIn
         properties.StoreTokens([new AuthenticationToken { Name = ClientClaimTypes.AccessTokenName, Value = token.Token }]);
 
         return httpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity), properties);
+    }
+
+    /// <summary>
+    /// Marks the signed-in user's address as confirmed in the current cookie (same ticket, token and expiry), so the
+    /// banner disappears without signing in again. The service's own token keeps its claim until the next sign-in.
+    /// </summary>
+    public static async Task MarkEmailVerifiedAsync(this HttpContext httpContext)
+    {
+        ArgumentNullException.ThrowIfNull(httpContext);
+
+        var current = await httpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        if (current is not { Succeeded: true, Principal.Identity: ClaimsIdentity identity })
+        {
+            return;
+        }
+
+        var updated = new ClaimsIdentity(
+            identity.Claims.Where(claim => claim.Type != ClientClaimTypes.EmailVerified).Append(new Claim(ClientClaimTypes.EmailVerified, "true")),
+            identity.AuthenticationType,
+            identity.NameClaimType,
+            identity.RoleClaimType);
+        var principal = new ClaimsPrincipal(updated);
+
+        await httpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, current.Properties);
+        httpContext.User = principal;
     }
 }

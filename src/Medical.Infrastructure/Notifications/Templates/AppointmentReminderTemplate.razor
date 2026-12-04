@@ -1,0 +1,16 @@
+@using Medical.Application.Features.Notifications.Appointments
+@* Reminder to the patient: time, doctor, specialization and a link only. *@
+<EmailLayout Title="@Model.Subject">
+    <h1 style="margin:0 0 16px 0;font-size:20px;color:#1f6f8b;">@AppointmentReminderEmail.Heading</h1>
+    <p style="margin:0 0 16px 0;">@Model.Lead</p>
+    <p style="margin:0 0 24px 0;"><strong>When:</strong> @Model.StartsAt</p>
+    <p style="margin:0 0 24px 0;">
+        <a href="@Model.AppointmentUrl" style="display:inline-block;padding:10px 20px;background-color:#1f6f8b;color:#ffffff;text-decoration:none;border-radius:4px;">View the appointment</a>
+    </p>
+    <p style="margin:0;font-size:13px;color:#6b7782;">If you cannot come, please cancel the appointment in MedicalApp so that another patient can take the time.</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired]
+    public AppointmentReminderEmail Model { get; set; } = default!;
+}

@@ -24,6 +24,8 @@ public sealed class LayerTests
     [InlineData("Microsoft.AspNetCore")]
     [InlineData("Grpc")]
     [InlineData("Google.Protobuf")]
+    [InlineData("MailKit")]
+    [InlineData("MimeKit")]
     public void ApplicationTypes_DependingOnOuterNamespace_AreNotAllowed(string forbiddenNamespace)
     {
         var rule = Types().That().ResideInNamespaceMatching(InNamespace("Medical.Application"))

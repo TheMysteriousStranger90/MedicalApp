@@ -1,0 +1,20 @@
+@using Medical.Application.Features.Notifications.Appointments
+@* Cancellation e-mail. The reason appears only when the model carries one: for the patient, when the clinic cancelled. *@
+<EmailLayout Title="@Model.Subject">
+    <h1 style="margin:0 0 16px 0;font-size:20px;color:#1f6f8b;">@AppointmentCancelledEmail.Heading</h1>
+    <p style="margin:0 0 16px 0;">@Model.Lead</p>
+    <p style="margin:0 0 16px 0;"><strong>When:</strong> @Model.StartsAt</p>
+    @if (Model.ClinicReason is not null)
+    {
+        <p style="margin:0 0 16px 0;"><strong>Reason:</strong> @Model.ClinicReason</p>
+    }
+    <p style="margin:8px 0 24px 0;">
+        <a href="@Model.AppointmentUrl" style="display:inline-block;padding:10px 20px;background-color:#1f6f8b;color:#ffffff;text-decoration:none;border-radius:4px;">View the appointment</a>
+    </p>
+    <p style="margin:0;font-size:13px;color:#6b7782;">The attached calendar update removes the appointment from your calendar.</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired]
+    public AppointmentCancelledEmail Model { get; set; } = default!;
+}

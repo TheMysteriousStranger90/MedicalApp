@@ -25,6 +25,10 @@ Medical.Client (Razor Pages, :7082)  ──gRPC/TLS (HTTP/2)──►  Medical.G
   complete appointments. Double booking is prevented with row versions.
 - **Medical records:** created when an appointment is completed, with lab results; visible to the patient, the
   treating doctor and administrators only.
+- **E-mail notifications:** confirmation of the patient's e-mail address; booking and cancellation e-mails with a
+  calendar invite (`.ics`) for the patient and the doctor; reminders 24 h and 2 h before the visit; a notice when the
+  visit summary is available. E-mails go only to confirmed addresses and never contain medical data. They are sent
+  through a transactional outbox, so an e-mail leaves only after the change is saved and survives SMTP outages.
 - **Security:** ASP.NET Core Identity + JWT (HS512), roles and per-caller data scoping (another caller's data
   answers *not found*), account lockout, rate limiting, strict CSP in the web client, no secrets in configuration
   files.
@@ -115,7 +119,8 @@ tests enforce it.
    ```
 
 2. Copy `.env.example` to `.env` and fill in the values (SQL Server password, JWT signing key, certificate
-   password). `.env` is git-ignored.
+   password, SMTP host and sender). `.env` is git-ignored. For Development use `SMTP_HOST=mailpit` and
+   `SMTP_FROM=no-reply@medicalapp.local`.
 
 3. Start the stack:
 
@@ -128,7 +133,7 @@ tests enforce it.
    ```
 
    The `migrator` container applies the EF Core migrations and exits; the service starts only after it succeeded.
-   Then open **https://localhost:7082**.
+   Then open **https://localhost:7082**. In Development every e-mail lands in Mailpit: **http://localhost:8025**.
 
 ### Run locally (without Docker for the apps)
 
@@ -184,6 +189,29 @@ Telemetry is exported over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. For a
 docker run --rm -it -p 18888:18888 -p 4317:18889 mcr.microsoft.com/dotnet/aspire-dashboard:latest
 ```
 
+### E-mail delivery
+
+E-mails leave through the `OutboxMessages` table. A message that fails is retried with a growing pause (1, 2, 4 …
+minutes, at most 1 hour) for up to 30 attempts, about one day; every retry checks again that the e-mail is still
+current. SMTP problems never make the service unready. Watch these metrics:
+
+- `medical.outbox.messages.processed{medical.outcome="failed"}`: alert on any increase.
+- `medical.outbox.oldest_due_age`: seconds the oldest due message has waited; alert when it stays above a few minutes.
+
+After an outage longer than the retry window, put the failed e-mails back in the queue (each is checked again for
+being current before it is sent):
+
+```sql
+UPDATE OutboxMessages
+SET Status = 0, Attempts = 0, NotBefore = SYSUTCDATETIME(), LockedUntil = NULL, LastError = NULL
+WHERE Status = 4 AND LastError = 'notifications.smtp-unavailable';
+```
+
+The service keeps its Data Protection keys (they sign e-mail confirmation links) in the `DataProtectionKeys` table,
+encrypted with the server certificate. When the certificate is replaced, links issued in the last 24 hours stop
+working; to avoid that, keep the old certificate available for decryption
+(`UnprotectKeysWithAnyCertificate`) during the rotation.
+
 ## Configuration (containers)
 
 | Variable | Service | Description |
@@ -196,6 +224,11 @@ docker run --rm -it -p 18888:18888 -p 4317:18889 mcr.microsoft.com/dotnet/aspire
 | `Backend__Address` | client | gRPC service address |
 | `Backend__CaCertificatePath` | client | Root CA the client trusts for the service certificate |
 | `DataProtection__KeysPath` | client | Data Protection key ring (a volume; keys encrypted with the certificate) |
+| `Email__Host`, `__Port`, `__Security` | service | SMTP server (`SMTP_HOST`, `SMTP_PORT` = 587, `SMTP_SECURITY` = `None` \| `StartTls` \| `SslOnConnect`) |
+| `Email__UserName`, `__Password` | service | SMTP credentials (optional; `SMTP_USERNAME`, `SMTP_PASSWORD`) |
+| `Email__FromAddress` | service | Sender address (`SMTP_FROM`) |
+| `Notifications__AppBaseUrl` | service | Web client URL used for links in e-mails (`APP_BASE_URL`, default `https://localhost:7082`) |
+| `Outbox__Enabled` | service | Runs the outbox processor that sends e-mails (default `true`) |
 
 ## CI/CD
 
@@ -212,7 +245,7 @@ Contributions are welcome. Please fork the repository and create a pull request 
 
 ## Author
 
-Bohdan Harabadzhyu
+Bohdan Harabadzhyu (Bogdan Garabagiu)
 
 ## License
 
@@ -221,7 +254,7 @@ Bohdan Harabadzhyu
 ## YouTube Review
 
 <details>
-<summary>📺 Watch Video Review</summary>
+<summary>Watch Video Review</summary>
 
 [![YouTube](http://i.ytimg.com/vi/NF1lHzmazgs/hqdefault.jpg)](https://www.youtube.com/watch?v=NF1lHzmazgs)
 </details>

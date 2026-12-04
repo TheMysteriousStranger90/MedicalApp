@@ -37,6 +37,32 @@ public sealed class EmailOptionsValidatorTests
         Assert.True(result.Failed);
     }
 
+    [Theory]
+    [InlineData("MedicalApp <no-reply@medicalapp.local>")]
+    [InlineData("<no-reply@medicalapp.local>")]
+    [InlineData("\"MedicalApp\" no-reply@medicalapp.local")]
+    public void Validate_FromAddressWithDisplayNameOrBrackets_Fails(string fromAddress)
+    {
+        var validator = CreateValidator(outboxEnabled: true);
+
+        var result = validator.Validate(null, Valid(options => options.FromAddress = fromAddress));
+
+        Assert.True(result.Failed);
+        Assert.Contains("Email:FromAddress", string.Join(' ', result.Failures!), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("no-reply@medicalapp.local")]
+    [InlineData(" no-reply@clinic.example ")]
+    public void Validate_BareFromAddress_Succeeds(string fromAddress)
+    {
+        var validator = CreateValidator(outboxEnabled: true);
+
+        var result = validator.Validate(null, Valid(options => options.FromAddress = fromAddress));
+
+        Assert.True(result.Succeeded);
+    }
+
     [Fact]
     public void Validate_OutboxEnabledAndUserNameWithoutPassword_Fails()
     {

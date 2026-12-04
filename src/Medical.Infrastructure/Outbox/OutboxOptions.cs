@@ -24,8 +24,11 @@ public sealed class OutboxOptions
     /// </summary>
     public TimeSpan LeaseSafetyMargin { get; set; } = TimeSpan.FromMinutes(1);
 
-    /// <summary>A message still asking for a retry at this attempt is marked failed.</summary>
-    public int MaxAttempts { get; set; } = 8;
+    /// <summary>
+    /// A message still asking for a retry at this attempt is marked failed. With the backoff capped at one hour, 30
+    /// attempts span about a day, so a mail server outage of that length loses no e-mail.
+    /// </summary>
+    public int MaxAttempts { get; set; } = 30;
 
     /// <summary>Processed and skipped messages are deleted after this many days; failed ones are kept.</summary>
     public int RetentionDays { get; set; } = 7;
