@@ -27,12 +27,14 @@ try
 
     var builder = WebApplication.CreateBuilder(args);
 
-    // preserveStaticLogger: the static bootstrap logger is never frozen, so tests can start more than one host.
+    // Serilog renders the logs and forwards them to the OpenTelemetry logger provider (writeToProviders), which is the
+    // only other provider. preserveStaticLogger keeps the bootstrap logger unfrozen, so tests can start several hosts.
+    builder.Logging.ClearProviders();
     builder.Services.AddSerilog(
         (services, configuration) => configuration.ReadFrom.Configuration(builder.Configuration)
-            .ReadFrom.Services(services)
-            .Enrich.FromLogContext(),
-        preserveStaticLogger: true);
+            .ReadFrom.Services(services),
+        preserveStaticLogger: true,
+        writeToProviders: true);
 
     // Endpoints, protocols, certificates and limits come from the "Kestrel" configuration section.
 
@@ -66,7 +68,7 @@ try
         builder.Services.AddGrpcReflection();
     }
 
-    builder.Services.AddOpenTelemetryObservability(builder.Configuration);
+    builder.Services.AddObservability(builder.Configuration, builder.Environment);
 
     var app = builder.Build();
 
@@ -75,12 +77,15 @@ try
         await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(app.Lifetime.ApplicationStopping);
     }
 
+    app.UseSerilogRequestLogging(options => options.GetLevel = (context, _, exception) =>
+        exception is not null || context.Response.StatusCode >= StatusCodes.Status500InternalServerError ? LogEventLevel.Error
+        : context.Request.Path.StartsWithSegments("/health") || context.Request.Path.StartsWithSegments("/grpc.health.v1.Health") ? LogEventLevel.Verbose
+        : LogEventLevel.Information);
+
     app.UseRouting();
     app.UseAuthentication();
     app.UseAuthorization();
     app.UseRateLimiter();
-
-    app.MapPrometheusScrapingEndpoint().AllowAnonymous().DisableRateLimiting().OnManagementPort(app.Configuration);
 
     app.MapGrpcService<AuthGrpcService>().RequireRateLimiting(RateLimitPolicies.Auth);
     app.MapGrpcService<DoctorGrpcService>();

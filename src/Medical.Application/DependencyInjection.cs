@@ -16,7 +16,8 @@ public static class DependencyInjection
             configuration.LicenseKey = mediatRLicenseKey;
             configuration.RegisterServicesFromAssemblyContaining<ClinicCalendar>();
 
-            // Order matters: log everything, refuse unauthorized callers before telling them what is invalid.
+            // Order matters: measure and log everything, refuse unauthorized callers before telling them what is invalid.
+            configuration.AddOpenBehavior(typeof(RequestTelemetryBehavior<,>));
             configuration.AddOpenBehavior(typeof(LoggingBehavior<,>));
             configuration.AddOpenBehavior(typeof(AuthorizationBehavior<,>));
             configuration.AddOpenBehavior(typeof(ValidationBehavior<,>));
@@ -25,6 +26,7 @@ public static class DependencyInjection
         services.AddValidatorsFromAssemblyContaining<ClinicCalendar>(includeInternalTypes: true);
         services.AddSingleton<IValidateOptions<ClinicOptions>, ClinicOptionsValidator>();
         services.AddSingleton<ClinicCalendar>();
+        services.AddSingleton<ApplicationTelemetry>();
 
         return services;
     }
