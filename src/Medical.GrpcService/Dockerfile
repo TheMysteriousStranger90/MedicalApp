@@ -25,14 +25,14 @@ RUN dotnet ef migrations bundle \
         --output /app/efbundle
 
 # ---------------------------------------------------------------------------
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS migrator
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS migrator
 WORKDIR /app
 COPY --from=build /app/efbundle .
 USER $APP_UID
 ENTRYPOINT ["./efbundle"]
 
 # ---------------------------------------------------------------------------
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 # curl only serves the container HEALTHCHECK.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
