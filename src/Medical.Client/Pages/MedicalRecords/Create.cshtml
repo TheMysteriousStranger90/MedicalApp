@@ -1,0 +1,29 @@
+@page
+@model Medical.Client.Pages.MedicalRecords.CreateModel
+@{
+    ViewData["Title"] = "New medical record";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card p-4">
+            <h1 class="h4 mb-3"><i class="fas fa-file-medical me-2"></i> New medical record — @Model.Patient.FullName</h1>
+            <form method="post">
+                <input type="hidden" asp-for="PatientId" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                <div class="mb-3"><label asp-for="Input.Diagnosis" class="form-label"></label><textarea asp-for="Input.Diagnosis" class="form-control" rows="2"></textarea><span asp-validation-for="Input.Diagnosis" class="text-danger"></span></div>
+                <div class="mb-3"><label asp-for="Input.Treatment" class="form-label"></label><textarea asp-for="Input.Treatment" class="form-control" rows="2"></textarea><span asp-validation-for="Input.Treatment" class="text-danger"></span></div>
+                <div class="mb-3"><label asp-for="Input.Prescriptions" class="form-label"></label><textarea asp-for="Input.Prescriptions" class="form-control" rows="2"></textarea></div>
+                <div class="mb-3"><label asp-for="Input.Notes" class="form-label"></label><textarea asp-for="Input.Notes" class="form-control" rows="2"></textarea></div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <a asp-page="/Patients/Details" asp-route-id="@Model.PatientId" class="btn btn-outline-secondary">Back</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

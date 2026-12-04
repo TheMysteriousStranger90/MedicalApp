@@ -1,128 +1,110 @@
-﻿@page "{id}"
-@using Medical.Client.Helpers
-@using Microsoft.AspNetCore.Mvc.TagHelpers
-@model Medical.Client.Models.Appointments.DetailsModel
+@page "{id}"
+@model Medical.Client.Pages.Appointments.DetailsModel
 @{
-    ViewData["Title"] = "Appointment Details";
+    ViewData["Title"] = "Appointment";
+    var appointment = Model.Appointment;
+    var scheduled = appointment.Status == AppointmentStatus.Scheduled;
 }
 
-<div class="container">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2><i class="fas fa-calendar-check me-2"></i>Appointment Details</h2>
-        <div>
-            <a asp-page="./Edit" asp-route-id="@Model.Appointment?.Id" class="btn btn-primary">
-                <i class="fas fa-edit me-1"></i>Edit
-            </a>
-            <a asp-page="./Index" class="btn btn-secondary">
-                <i class="fas fa-arrow-left me-1"></i>Back to List
-            </a>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card p-4">
+            <h1 class="h4 mb-3">Appointment <span class="badge @appointment.Status.ToBadgeClass()">@appointment.Status.ToDisplay()</span></h1>
+            <dl class="mb-0">
+                <dt>When</dt><dd>@Clock.FormatDateTime(appointment.StartTime) – @Clock.FormatTime(appointment.EndTime)</dd>
+                <dt>Doctor</dt><dd>@appointment.DoctorDisplayName</dd>
+                <dt>Patient</dt><dd>@appointment.PatientDisplayName</dd>
+                <dt>Fee</dt><dd>@appointment.Fee.ToDisplay(Clock.Culture) @(appointment.IsPaid ? "(paid)" : "(not paid)")</dd>
+                <dt>Symptoms</dt><dd>@(string.IsNullOrEmpty(appointment.Symptoms) ? "—" : appointment.Symptoms)</dd>
+                <dt>Doctor's notes</dt><dd>@(string.IsNullOrEmpty(appointment.Notes) ? "—" : appointment.Notes)</dd>
+                @if (!string.IsNullOrEmpty(appointment.CancellationReason))
+                {
+                    <dt>Cancellation reason</dt><dd>@appointment.CancellationReason</dd>
+                }
+            </dl>
+            @if (!string.IsNullOrEmpty(appointment.MedicalRecordId))
+            {
+                <a asp-page="/MedicalRecords/Details" asp-route-id="@appointment.MedicalRecordId" class="btn btn-outline-primary mt-3">
+                    <i class="fas fa-file-medical me-1"></i> Medical record
+                </a>
+            }
+            @if (Model.CanMarkPaid)
+            {
+                <form method="post" asp-page-handler="MarkPaid" asp-route-id="@appointment.AppointmentId" class="mt-3">
+                    <button type="submit" class="btn btn-outline-success"><i class="fas fa-money-bill me-1"></i> Mark as paid</button>
+                </form>
+            }
         </div>
     </div>
-
-    @if (Model.ErrorMessage != null)
-    {
-        <div class="alert alert-danger">@Model.ErrorMessage</div>
-    }
-
-    @if (Model.Appointment != null)
-    {
-        <div class="card shadow-sm">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    Appointment Information
-                    <span class="badge bg-@(Model.Appointment.Status switch
-                                          {
-                                              AppointmentStatus.Scheduled => "primary",
-                                              AppointmentStatus.Completed => "success",
-                                              AppointmentStatus.Cancelled => "danger",
-                                              _ => "secondary"
-                                          }) ms-2">
-                        @Model.Appointment.Status
-                    </span>
-                </h5>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6">
-                        <dl class="row">
-                            <dt class="col-sm-4">Doctor</dt>
-                            <dd class="col-sm-8">@Model.DoctorName</dd>
-
-                            <dt class="col-sm-4">Patient</dt>
-                            <dd class="col-sm-8">@Model.PatientName</dd>
-
-                            <dt class="col-sm-4">Date & Time</dt>
-                            <dd class="col-sm-8">
-                                @Model.Appointment.AppointmentDate.ToLocalTimeString()
-                            </dd>
-
-                            <dt class="col-sm-4">Fee</dt>
-                            <dd class="col-sm-8">@CurrencyHelper.FormatUSD(@Model.Appointment.Fee)</dd>
-
-                            <dt class="col-sm-4">Payment Status</dt>
-                            <dd class="col-sm-8">
-                                @if (Model.Appointment.IsPaid)
-                                {
-                                    <span class="badge bg-success">Paid</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-warning">Pending</span>
-                                }
-                            </dd>
-                        </dl>
-                    </div>
-                    <div class="col-md-6">
-                        <h6>Symptoms</h6>
-                        <p class="mb-3">@Model.Appointment.Symptoms</p>
-
-                        <h6>Notes</h6>
-                        <p class="mb-0">@Model.Appointment.Notes</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        @if (User.IsInRole("Doctor") && Model.Appointment.Status == AppointmentStatus.Completed)
+    <div class="col-lg-7">
+        @if (scheduled && User.IsPatient())
         {
-            <div class="card mt-4">
-                <div class="card-header">
-                    <h5>Complete Appointment</h5>
-                </div>
-                <div class="card-body">
-                    <form method="post" asp-page-handler="Complete">
-                        <input type="hidden" asp-for="CompleteModel.AppointmentId" value="@Model.Appointment.Id"/>
-
-                        <div class="mb-3">
-                            <label asp-for="CompleteModel.Diagnosis" class="form-label">Diagnosis</label>
-                            <textarea asp-for="CompleteModel.Diagnosis" class="form-control" rows="3"></textarea>
-                            <span asp-validation-for="CompleteModel.Diagnosis" class="text-danger"></span>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="CompleteModel.Treatment" class="form-label">Treatment</label>
-                            <textarea asp-for="CompleteModel.Treatment" class="form-control" rows="3"></textarea>
-                            <span asp-validation-for="CompleteModel.Treatment" class="text-danger"></span>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="CompleteModel.Prescriptions" class="form-label">Prescriptions</label>
-                            <textarea asp-for="CompleteModel.Prescriptions" class="form-control" rows="3"></textarea>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="CompleteModel.Notes" class="form-label">Notes</label>
-                            <textarea asp-for="CompleteModel.Notes" class="form-control" rows="3"></textarea>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary">Complete & Create Medical Record</button>
-                    </form>
-                </div>
+            <div class="card p-4 mb-4">
+                <h2 class="h5">Your symptoms</h2>
+                <form method="post" asp-page-handler="Symptoms" asp-route-id="@appointment.AppointmentId">
+                    <label for="symptoms" class="visually-hidden">Symptoms</label>
+                    <textarea id="symptoms" name="symptoms" class="form-control mb-2" rows="3" maxlength="1000">@appointment.Symptoms</textarea>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </form>
             </div>
         }
-    }
-    else
-    {
-        <div class="alert alert-warning">No appointment details found.</div>
-    }
+        @if (scheduled && User.IsDoctor())
+        {
+            <div class="card p-4 mb-4">
+                <h2 class="h5">Notes</h2>
+                <form method="post" asp-page-handler="Notes" asp-route-id="@appointment.AppointmentId">
+                    <label for="notes" class="visually-hidden">Notes</label>
+                    <textarea id="notes" name="notes" class="form-control mb-2" rows="3" maxlength="2000">@appointment.Notes</textarea>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </form>
+            </div>
+            <div class="card p-4 mb-4">
+                <h2 class="h5">Complete the appointment</h2>
+                @if (Model.HasStarted)
+                {
+                    <form method="post" asp-page-handler="Complete" asp-route-id="@appointment.AppointmentId">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        <div class="mb-2">
+                            <label asp-for="Completion.Diagnosis" class="form-label"></label>
+                            <textarea asp-for="Completion.Diagnosis" class="form-control" rows="2"></textarea>
+                            <span asp-validation-for="Completion.Diagnosis" class="text-danger"></span>
+                        </div>
+                        <div class="mb-2">
+                            <label asp-for="Completion.Treatment" class="form-label"></label>
+                            <textarea asp-for="Completion.Treatment" class="form-control" rows="2"></textarea>
+                            <span asp-validation-for="Completion.Treatment" class="text-danger"></span>
+                        </div>
+                        <div class="mb-2">
+                            <label asp-for="Completion.Prescriptions" class="form-label"></label>
+                            <textarea asp-for="Completion.Prescriptions" class="form-control" rows="2"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Completion.Notes" class="form-label"></label>
+                            <textarea asp-for="Completion.Notes" class="form-control" rows="2"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-success"><i class="fas fa-check me-1"></i> Complete and create the medical record</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">The appointment can be completed once it has started.</p>
+                }
+            </div>
+        }
+        @if (scheduled && !Model.HasStarted)
+        {
+            <div class="card p-4">
+                <h2 class="h5">Cancel</h2>
+                <form method="post" asp-page-handler="Cancel" asp-route-id="@appointment.AppointmentId">
+                    <label for="reason" class="visually-hidden">Reason</label>
+                    <input id="reason" name="reason" class="form-control mb-2" maxlength="500" placeholder="Reason (optional)" />
+                    <button type="submit" class="btn btn-outline-danger">Cancel the appointment</button>
+                </form>
+            </div>
+        }
+    </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

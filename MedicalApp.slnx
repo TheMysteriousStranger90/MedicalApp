@@ -7,6 +7,7 @@
     <File Path="BannedSymbols.txt" />
     <File Path="buf.yaml" />
     <File Path="global.json" />
+    <File Path="src/Medical.Client/libman.json" />
     <File Path="tests/Directory.Build.props" />
   </Folder>
   <Folder Name="/src/">
@@ -20,6 +21,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Medical.Application.Tests/Medical.Application.Tests.csproj" />
     <Project Path="tests/Medical.ArchitectureTests/Medical.ArchitectureTests.csproj" />
+    <Project Path="tests/Medical.Client.Tests/Medical.Client.Tests.csproj" />
     <Project Path="tests/Medical.Domain.Tests/Medical.Domain.Tests.csproj" />
     <Project Path="tests/Medical.GrpcService.IntegrationTests/Medical.GrpcService.IntegrationTests.csproj" />
   </Folder>

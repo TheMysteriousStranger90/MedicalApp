@@ -2,7 +2,6 @@
 
   <PropertyGroup>
     <Description>Adapters for MedicalApp: EF Core persistence, ASP.NET Core Identity and JWT issuing.</Description>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,109 +1,36 @@
-﻿@page
-@using Medical.Client.Helpers
-@using Microsoft.AspNetCore.Mvc.TagHelpers
-@model Medical.Client.Models.Doctors.IndexModel
+@page
+@model Medical.Client.Pages.Doctors.IndexModel
 @{
     ViewData["Title"] = "Doctors";
 }
 
-<div class="container">
-    <h2 class="mb-4">Our Doctors</h2>
-
-    <div class="row mb-4">
-        <div class="col-md-6">
-            <form method="get" class="d-flex">
-                <input type="text" class="form-control me-2" asp-for="Specialization"
-                       placeholder="Search by specialization...">
-                <button type="submit" class="btn btn-primary">Search</button>
-            </form>
-        </div>
-        <div class="col-md-6">
-            <form method="get" class="d-flex">
-                <select class="form-select me-2" asp-for="SortBy">
-                    <option value="">Sort By</option>
-                    <option value="name">Name</option>
-                    <option value="experience">Experience</option>
-                    <option value="fee">Consultation Fee</option>
-                </select>
-                <select class="form-select me-2" asp-for="SortOrder">
-                    <option value="asc">Ascending</option>
-                    <option value="desc">Descending</option>
-                </select>
-                <button type="submit" class="btn btn-secondary">Sort</button>
-            </form>
-        </div>
-    </div>
-
-    @if (Model.ErrorMessage != null)
-    {
-        <div class="alert alert-danger">@Model.ErrorMessage</div>
-    }
-
-    <div class="row row-cols-1 row-cols-md-3 g-4">
-        @foreach (var doctor in Model.Doctors)
-        {
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h5 class="card-title">@doctor.FullName</h5>
-                        <h6 class="card-subtitle mb-2 text-muted">@doctor.Specialization</h6>
-                        <p class="card-text">
-                            <small class="text-muted">
-                                <i class="fas fa-graduation-cap"></i> @doctor.Education
-                            </small>
-                        </p>
-                        <p class="card-text">
-                            <small class="text-muted">
-                                <i class="fas fa-briefcase"></i> Experience: @doctor.Experience
-                            </small>
-                        </p>
-                        <p class="card-text">
-                            <small class="text-muted">
-                                <i class="fas fa-dollar-sign"></i> Consultation
-                                Fee: @CurrencyHelper.FormatUSD(doctor.ConsultationFee)
-                            </small>
-                        </p>
-                        <a asp-page="./Details" asp-route-id="@doctor.Id" class="btn btn-primary">View Details</a>
-                    </div>
-                </div>
-            </div>
-        }
-    </div>
-
-    <nav aria-label="Doctors pagination" class="mt-4">
-        <ul class="pagination justify-content-center">
-            @if (Model.PageNumber > 1)
-            {
-                <li class="page-item">
-                    <a class="page-link" asp-route-PageNumber="1" asp-route-Specialization="@Model.Specialization"
-                       asp-route-SortBy="@Model.SortBy" asp-route-SortOrder="@Model.SortOrder">First</a>
-                </li>
-                <li class="page-item">
-                    <a class="page-link" asp-route-PageNumber="@(Model.PageNumber - 1)"
-                       asp-route-Specialization="@Model.Specialization" asp-route-SortBy="@Model.SortBy"
-                       asp-route-SortOrder="@Model.SortOrder">Previous</a>
-                </li>
-            }
-            @for (var i = 1; i <= Model.TotalPages; i++)
-            {
-                <li class="page-item @(i == Model.PageNumber ? "active" : "")">
-                    <a class="page-link" asp-route-PageNumber="@i" asp-route-Specialization="@Model.Specialization"
-                       asp-route-SortBy="@Model.SortBy" asp-route-SortOrder="@Model.SortOrder">@i</a>
-                </li>
-            }
-            @if (Model.PageNumber < Model.TotalPages)
-            {
-                <li class="page-item">
-                    <a class="page-link" asp-route-PageNumber="@(Model.PageNumber + 1)"
-                       asp-route-Specialization="@Model.Specialization" asp-route-SortBy="@Model.SortBy"
-                       asp-route-SortOrder="@Model.SortOrder">Next</a>
-                </li>
-                <li class="page-item">
-                    <a class="page-link" asp-route-PageNumber="@Model.TotalPages"
-                       asp-route-Specialization="@Model.Specialization" asp-route-SortBy="@Model.SortBy"
-                       asp-route-SortOrder="@Model.SortOrder">Last</a>
-                </li>
-            }
-        </ul>
-    </nav>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0"><i class="fas fa-user-md me-2"></i> Doctors</h1>
+    <form method="get" class="d-flex gap-2">
+        <input asp-for="Specialization" class="form-control" placeholder="Specialization, e.g. Cardiology" />
+        <button type="submit" class="btn btn-primary">Filter</button>
+    </form>
 </div>
+
+@if (Model.Doctors.Count == 0)
+{
+    <div class="alert alert-info">No doctors match the filter.</div>
+}
+<div class="row g-4">
+    @foreach (var doctor in Model.Doctors)
+    {
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 p-3">
+                <h2 class="h5">@doctor.FullName</h2>
+                <p class="text-primary mb-1">@doctor.Specialization</p>
+                <p class="text-muted small mb-2">@doctor.Experience</p>
+                <p class="mb-3">Consultation: <strong>@doctor.ConsultationFee.ToDisplay(Clock.Culture)</strong></p>
+                <a asp-page="./Details" asp-route-id="@doctor.DoctorId" class="btn btn-outline-primary mt-auto">
+                    @(User.IsPatient() ? "See free slots" : "Details")
+                </a>
+            </div>
+        </div>
+    }
+</div>
+
+<partial name="_Pager" model="@(("./Index", Model.NextPageToken, Model.RouteValues))" />

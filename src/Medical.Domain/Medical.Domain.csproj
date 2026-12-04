@@ -2,7 +2,6 @@
 
   <PropertyGroup>
     <Description>Domain model of MedicalApp: aggregates, value objects and business rules. No infrastructure dependencies.</Description>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
 </Project>

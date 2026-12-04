@@ -2,7 +2,6 @@
 
   <PropertyGroup>
     <Description>Use cases of MedicalApp (commands, queries, handlers) and the ports they need. Depends only on Medical.Domain.</Description>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>

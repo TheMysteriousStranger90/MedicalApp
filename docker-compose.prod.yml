@@ -31,5 +31,5 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_Kestrel__Certificates__Default__Password: "${CERT_PASSWORD}"
-      GrpcClient__BaseAddress: "https://grpcservice:7084"
+      Backend__Address: "https://grpcservice:7084"
     restart: always

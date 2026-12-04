@@ -4,24 +4,15 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Deterministic>true</Deterministic>
-    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>10.0-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <Optimize Condition="'$(Configuration)' == 'Release'">true</Optimize>
-    <!--
-            Suppressed build warnings, all caused by Medical.Client (rewritten in phase 4):
-            CA1848, CA1873 – logging without [LoggerMessage].
-            CA1305, CA1304, CA1311 – string formatting and casing without a culture.
-            CA1822 – PageModel helpers that could be static.
-            CA1716 – service interface parameters named after language keywords.
-            The server layers (Domain, Contracts, Application, Infrastructure) build with TreatWarningsAsErrors.
-        -->
-    <NoWarn>$(NoWarn);CA1848;CA1873;CA1305;CA1304;CA1311;CA1822;CA1716</NoWarn>
   </PropertyGroup>
 
-  <!-- Wall-clock reads go through TimeProvider. Medical.Client is migrated in phase 4 and opts out until then. -->
-  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Medical.Client'">
+  <!-- Wall-clock reads go through TimeProvider (see BannedSymbols.txt). -->
+  <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
   </ItemGroup>

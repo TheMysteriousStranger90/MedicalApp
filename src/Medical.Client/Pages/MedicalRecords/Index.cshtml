@@ -1,0 +1,34 @@
+@page
+@model Medical.Client.Pages.MedicalRecords.IndexModel
+@{
+    ViewData["Title"] = "Medical records";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0"><i class="fas fa-file-medical me-2"></i> Medical records — @Model.Patient.FullName</h1>
+    @if (User.IsDoctor())
+    {
+        <a asp-page="./Create" asp-route-patientId="@Model.Patient.PatientId" class="btn btn-primary"><i class="fas fa-plus me-1"></i> New record</a>
+    }
+</div>
+
+@if (Model.Records.Count == 0)
+{
+    <div class="alert alert-info">No medical records yet.</div>
+}
+@foreach (var record in Model.Records)
+{
+    <div class="card p-3 mb-3">
+        <div class="d-flex justify-content-between">
+            <h2 class="h6 mb-1">@record.Diagnosis</h2>
+            <span class="text-muted small">@Clock.FormatDateTime(record.CreateTime)</span>
+        </div>
+        <p class="mb-1 text-muted small">by @record.DoctorDisplayName</p>
+        <p class="mb-2">@record.Treatment</p>
+        <a asp-page="./Details" asp-route-id="@record.MedicalRecordId" class="btn btn-sm btn-outline-primary align-self-start">
+            Open@(record.LabResults.Count > 0 ? $" ({record.LabResults.Count} lab results)" : string.Empty)
+        </a>
+    </div>
+}
+
+<partial name="_Pager" model="@(("./Index", Model.NextPageToken, Model.RouteValues))" />

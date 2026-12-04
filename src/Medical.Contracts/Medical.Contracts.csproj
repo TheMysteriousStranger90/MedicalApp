@@ -2,7 +2,6 @@
 
   <PropertyGroup>
     <Description>gRPC contract (proto package medical.v1) shared by Medical.GrpcService and its clients.</Description>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>

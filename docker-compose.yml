@@ -78,8 +78,7 @@ services:
       ASPNETCORE_URLS: https://+:7082
       ASPNETCORE_Kestrel__Certificates__Default__Password: "${CERT_PASSWORD:?Set CERT_PASSWORD in .env}"
       ASPNETCORE_Kestrel__Certificates__Default__Path: /https/client.pfx
-      GrpcClient__BaseAddress: https://grpcservice:7084
-      GrpcClient__UseTls: "true"
+      Backend__Address: https://grpcservice:7084
     ports:
       - "7082:7082"
     volumes:

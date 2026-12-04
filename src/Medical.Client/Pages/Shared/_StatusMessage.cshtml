@@ -1,0 +1,11 @@
+@{
+    var message = TempData["StatusMessage"] as string;
+    var isError = message?.StartsWith("Error:", StringComparison.Ordinal) == true;
+}
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show" role="alert">
+        @(isError ? message["Error:".Length..].Trim() : message)
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}

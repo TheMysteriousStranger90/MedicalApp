@@ -1,0 +1,74 @@
+@page "{id}"
+@model Medical.Client.Pages.MedicalRecords.DetailsModel
+@{
+    ViewData["Title"] = "Medical record";
+    var record = Model.Record;
+}
+
+<div class="card p-4 mb-4">
+    <div class="d-flex justify-content-between">
+        <h1 class="h4">@record.Diagnosis</h1>
+        <span class="text-muted">@Clock.FormatDateTime(record.CreateTime)</span>
+    </div>
+    <p class="text-muted">by @record.DoctorDisplayName
+        @if (!string.IsNullOrEmpty(record.AppointmentId))
+        {
+            <span>· <a asp-page="/Appointments/Details" asp-route-id="@record.AppointmentId">appointment</a></span>
+        }
+    </p>
+    <dl class="mb-0">
+        <dt>Treatment</dt><dd>@record.Treatment</dd>
+        <dt>Prescriptions</dt><dd>@(string.IsNullOrEmpty(record.Prescriptions) ? "—" : record.Prescriptions)</dd>
+        <dt>Notes</dt><dd>@(string.IsNullOrEmpty(record.Notes) ? "—" : record.Notes)</dd>
+    </dl>
+</div>
+
+<div class="card p-4 mb-4">
+    <h2 class="h5"><i class="fas fa-vial me-2"></i> Lab results</h2>
+    @if (record.LabResults.Count == 0)
+    {
+        <p class="text-muted mb-0">No lab results.</p>
+    }
+    else
+    {
+        <table class="table mb-0">
+            <thead><tr><th>Test</th><th>Result</th><th>Reference</th><th>Date</th><th>Lab</th></tr></thead>
+            <tbody>
+            @foreach (var lab in record.LabResults)
+            {
+                <tr class="@(lab.IsAbnormal ? "table-warning" : string.Empty)">
+                    <td>@lab.TestName @(lab.IsAbnormal ? "(abnormal)" : string.Empty)</td>
+                    <td>@lab.Result</td>
+                    <td>@lab.ReferenceRange</td>
+                    <td>@Clock.FormatDate(lab.TestDate.ToDateOnly()!.Value)</td>
+                    <td>@lab.LabName</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</div>
+
+@if (Model.CanAddLabResult)
+{
+    <div class="card p-4">
+        <h2 class="h5">Add a lab result</h2>
+        <form method="post" asp-page-handler="AddLabResult" asp-route-id="@record.MedicalRecordId">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="row g-2">
+                <div class="col-md-4"><label asp-for="LabResult.TestName" class="form-label"></label><input asp-for="LabResult.TestName" class="form-control" /><span asp-validation-for="LabResult.TestName" class="text-danger"></span></div>
+                <div class="col-md-4"><label asp-for="LabResult.Result" class="form-label"></label><input asp-for="LabResult.Result" class="form-control" /><span asp-validation-for="LabResult.Result" class="text-danger"></span></div>
+                <div class="col-md-4"><label asp-for="LabResult.ReferenceRange" class="form-label"></label><input asp-for="LabResult.ReferenceRange" class="form-control" /></div>
+                <div class="col-md-4"><label asp-for="LabResult.TestDate" class="form-label"></label><input asp-for="LabResult.TestDate" class="form-control" type="date" /><span asp-validation-for="LabResult.TestDate" class="text-danger"></span></div>
+                <div class="col-md-4"><label asp-for="LabResult.LabName" class="form-label"></label><input asp-for="LabResult.LabName" class="form-control" /></div>
+                <div class="col-md-4 d-flex align-items-end"><div class="form-check"><input asp-for="LabResult.IsAbnormal" class="form-check-input" /><label asp-for="LabResult.IsAbnormal" class="form-check-label"></label></div></div>
+                <div class="col-12"><label asp-for="LabResult.Comments" class="form-label"></label><input asp-for="LabResult.Comments" class="form-control" /></div>
+            </div>
+            <button type="submit" class="btn btn-primary mt-3">Add</button>
+        </form>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

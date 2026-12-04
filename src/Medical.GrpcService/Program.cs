@@ -1,3 +1,4 @@
+using System.Globalization;
 using Medical.Application;
 using Medical.Application.Abstractions.Authentication;
 using Medical.Application.Common;
@@ -18,7 +19,7 @@ using Serilog.Events;
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Override("Microsoft", LogEventLevel.Information)
     .Enrich.FromLogContext()
-    .WriteTo.Console()
+    .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture)
     .CreateBootstrapLogger();
 
 try
