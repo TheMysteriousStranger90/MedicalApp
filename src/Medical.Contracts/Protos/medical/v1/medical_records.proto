@@ -1,0 +1,94 @@
+syntax = "proto3";
+
+package medical.v1;
+
+import "google/protobuf/timestamp.proto";
+import "medical/v1/common.proto";
+
+option csharp_namespace = "Medical.Contracts.V1";
+
+// Medical records. Doctors write them; patients read their own.
+service MedicalRecordService {
+  rpc ListMedicalRecords(ListMedicalRecordsRequest) returns (ListMedicalRecordsResponse);
+  rpc GetMedicalRecord(GetMedicalRecordRequest) returns (GetMedicalRecordResponse);
+  rpc CreateMedicalRecord(CreateMedicalRecordRequest) returns (CreateMedicalRecordResponse);
+  rpc AddLabResult(AddLabResultRequest) returns (AddLabResultResponse);
+}
+
+message MedicalRecord {
+  string medical_record_id = 1;
+  string patient_id = 2;
+  string doctor_id = 3;
+  string doctor_display_name = 4;
+  // Set when the record was created by completing an appointment.
+  string appointment_id = 5;
+  string diagnosis = 6;
+  string treatment = 7;
+  string prescriptions = 8;
+  string notes = 9;
+  google.protobuf.Timestamp create_time = 10;
+  repeated LabResult lab_results = 11;
+}
+
+message LabResult {
+  string lab_result_id = 1;
+  string test_name = 2;
+  string result = 3;
+  string reference_range = 4;
+  Date test_date = 5;
+  string lab_name = 6;
+  bool is_abnormal = 7;
+  string comments = 8;
+}
+
+// A new lab result; the server assigns the identifier.
+message LabResultInput {
+  string test_name = 1;
+  string result = 2;
+  string reference_range = 3;
+  Date test_date = 4;
+  string lab_name = 5;
+  bool is_abnormal = 6;
+  string comments = 7;
+}
+
+message ListMedicalRecordsRequest {
+  string patient_id = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListMedicalRecordsResponse {
+  repeated MedicalRecord medical_records = 1;
+  string next_page_token = 2;
+}
+
+message GetMedicalRecordRequest {
+  string medical_record_id = 1;
+}
+
+message GetMedicalRecordResponse {
+  MedicalRecord medical_record = 1;
+}
+
+message CreateMedicalRecordRequest {
+  string patient_id = 1;
+  string diagnosis = 2;
+  string treatment = 3;
+  string prescriptions = 4;
+  string notes = 5;
+  repeated LabResultInput lab_results = 6;
+}
+
+message CreateMedicalRecordResponse {
+  MedicalRecord medical_record = 1;
+}
+
+message AddLabResultRequest {
+  string medical_record_id = 1;
+  LabResultInput lab_result = 2;
+}
+
+message AddLabResultResponse {
+  MedicalRecord medical_record = 1;
+}

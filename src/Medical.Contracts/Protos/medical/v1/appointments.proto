@@ -1,0 +1,120 @@
+syntax = "proto3";
+
+package medical.v1;
+
+import "google/protobuf/timestamp.proto";
+import "medical/v1/common.proto";
+
+option csharp_namespace = "Medical.Contracts.V1";
+
+// Booking and the life cycle of appointments. Callers only see their own appointments.
+service AppointmentService {
+  // Books a free time slot for the calling patient; the fee is the doctor's consultation fee.
+  rpc BookAppointment(BookAppointmentRequest) returns (BookAppointmentResponse);
+  rpc GetAppointment(GetAppointmentRequest) returns (GetAppointmentResponse);
+  rpc ListAppointments(ListAppointmentsRequest) returns (ListAppointmentsResponse);
+  // Changes symptoms or notes of a scheduled appointment; only the fields that are set are changed.
+  rpc UpdateAppointment(UpdateAppointmentRequest) returns (UpdateAppointmentResponse);
+  // Cancels a scheduled appointment that has not started and frees its time slot.
+  rpc CancelAppointment(CancelAppointmentRequest) returns (CancelAppointmentResponse);
+  // The assigned doctor completes the appointment; this creates its medical record.
+  rpc CompleteAppointment(CompleteAppointmentRequest) returns (CompleteAppointmentResponse);
+  rpc MarkAppointmentPaid(MarkAppointmentPaidRequest) returns (MarkAppointmentPaidResponse);
+}
+
+enum AppointmentStatus {
+  APPOINTMENT_STATUS_UNSPECIFIED = 0;
+  APPOINTMENT_STATUS_SCHEDULED = 1;
+  APPOINTMENT_STATUS_COMPLETED = 2;
+  APPOINTMENT_STATUS_CANCELLED = 3;
+}
+
+message Appointment {
+  string appointment_id = 1;
+  string doctor_id = 2;
+  string doctor_display_name = 3;
+  string patient_id = 4;
+  string patient_display_name = 5;
+  google.protobuf.Timestamp start_time = 6;
+  google.protobuf.Timestamp end_time = 7;
+  AppointmentStatus status = 8;
+  string symptoms = 9;
+  string notes = 10;
+  Money fee = 11;
+  bool is_paid = 12;
+  string cancellation_reason = 13;
+  // Set once the appointment is completed.
+  string medical_record_id = 14;
+  google.protobuf.Timestamp create_time = 15;
+}
+
+message BookAppointmentRequest {
+  string time_slot_id = 1;
+  string symptoms = 2;
+}
+
+message BookAppointmentResponse {
+  Appointment appointment = 1;
+}
+
+message GetAppointmentRequest {
+  string appointment_id = 1;
+}
+
+message GetAppointmentResponse {
+  Appointment appointment = 1;
+}
+
+message ListAppointmentsRequest {
+  // APPOINTMENT_STATUS_UNSPECIFIED returns all statuses.
+  AppointmentStatus status = 1;
+  google.protobuf.Timestamp start_time_from = 2;
+  google.protobuf.Timestamp start_time_to = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+}
+
+message ListAppointmentsResponse {
+  repeated Appointment appointments = 1;
+  string next_page_token = 2;
+}
+
+message UpdateAppointmentRequest {
+  string appointment_id = 1;
+  optional string symptoms = 2;
+  optional string notes = 3;
+}
+
+message UpdateAppointmentResponse {
+  Appointment appointment = 1;
+}
+
+message CancelAppointmentRequest {
+  string appointment_id = 1;
+  string reason = 2;
+}
+
+message CancelAppointmentResponse {
+  Appointment appointment = 1;
+}
+
+message CompleteAppointmentRequest {
+  string appointment_id = 1;
+  string diagnosis = 2;
+  string treatment = 3;
+  string prescriptions = 4;
+  string notes = 5;
+}
+
+message CompleteAppointmentResponse {
+  Appointment appointment = 1;
+  string medical_record_id = 2;
+}
+
+message MarkAppointmentPaidRequest {
+  string appointment_id = 1;
+}
+
+message MarkAppointmentPaidResponse {
+  Appointment appointment = 1;
+}

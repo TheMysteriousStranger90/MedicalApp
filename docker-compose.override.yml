@@ -1,0 +1,32 @@
+# Development overrides, loaded automatically by "docker compose up".
+# Demo accounts are seeded (see Medical.Infrastructure/Persistence/Seeding/DemoDataSeeder.cs) and the
+# service and database are reachable from the host for tools such as grpcurl and Azure Data Studio.
+
+services:
+  db:
+    ports:
+      - "1433:1433"
+
+  # Catches every e-mail the service sends; read them at http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "127.0.0.1:8025:8025"
+    restart: unless-stopped
+
+  grpcservice:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Database__SeedDemoData: "true"
+      Email__Host: mailpit
+      Email__Port: "1025"
+      Email__Security: None
+    ports:
+      - "7084:7084"
+    depends_on:
+      mailpit:
+        condition: service_started
+
+  client:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development

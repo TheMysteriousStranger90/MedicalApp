@@ -1,0 +1,40 @@
+@{
+    var page = ViewContext.RouteData.Values["page"]?.ToString() ?? string.Empty;
+    string Active(string prefix) => page.StartsWith(prefix, StringComparison.Ordinal) ? "active" : string.Empty;
+}
+<ul class="navbar-nav me-auto">
+    @if (User.IsPatient())
+    {
+        <li class="nav-item"><a class="nav-link @Active("/Doctors")" asp-page="/Doctors/Index"><i class="fas fa-user-md me-1"></i> Find a doctor</a></li>
+        <li class="nav-item"><a class="nav-link @Active("/Appointments")" asp-page="/Appointments/Index"><i class="fas fa-calendar-check me-1"></i> My appointments</a></li>
+        <li class="nav-item"><a class="nav-link @Active("/MedicalRecords")" asp-page="/MedicalRecords/Index" asp-route-patientId="@User.PatientId()"><i class="fas fa-file-medical me-1"></i> My medical records</a></li>
+    }
+    @if (User.IsDoctor())
+    {
+        <li class="nav-item"><a class="nav-link @Active("/Appointments")" asp-page="/Appointments/Index"><i class="fas fa-calendar-check me-1"></i> Appointments</a></li>
+        <li class="nav-item"><a class="nav-link @Active("/Patients")" asp-page="/Patients/Index"><i class="fas fa-users me-1"></i> My patients</a></li>
+        <li class="nav-item"><a class="nav-link @Active("/Schedule")" asp-page="/Schedule/Index"><i class="fas fa-calendar-alt me-1"></i> My schedules</a></li>
+    }
+    @if (User.IsAdministrator())
+    {
+        <li class="nav-item"><a class="nav-link @Active("/Appointments")" asp-page="/Appointments/Index"><i class="fas fa-calendar-check me-1"></i> Appointments</a></li>
+        <li class="nav-item"><a class="nav-link @Active("/Patients")" asp-page="/Patients/Index"><i class="fas fa-users me-1"></i> Patients</a></li>
+        <li class="nav-item"><a class="nav-link @Active("/Doctors")" asp-page="/Doctors/Index"><i class="fas fa-user-md me-1"></i> Doctors</a></li>
+    }
+</ul>
+<ul class="navbar-nav">
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <li class="nav-item"><span class="navbar-text me-3"><i class="fas fa-user-circle me-1"></i> @User.Identity.Name</span></li>
+        <li class="nav-item">
+            <form asp-page="/Account/Logout" method="post">
+                <button type="submit" class="nav-link btn btn-link"><i class="fas fa-sign-out-alt me-1"></i> Logout</button>
+            </form>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item"><a class="nav-link" asp-page="/Account/Login"><i class="fas fa-sign-in-alt me-1"></i> Login</a></li>
+        <li class="nav-item"><a class="nav-link" asp-page="/Account/Register"><i class="fas fa-user-plus me-1"></i> Register</a></li>
+    }
+</ul>

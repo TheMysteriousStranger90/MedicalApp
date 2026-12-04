@@ -264,3 +264,11 @@ body {
         margin-bottom: 20px;
     }
 }
+/* Staggered entrance without inline styles (the CSP forbids them) */
+.delay-1 {
+    animation-delay: 0.2s;
+}
+
+.delay-2 {
+    animation-delay: 0.4s;
+}

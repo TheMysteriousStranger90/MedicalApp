@@ -1,0 +1,14 @@
+@* Shown to signed-in users whose address is not confirmed; pages that handle confirmation themselves hide it. *@
+@if (User.HasUnconfirmedEmail() && ViewData["HideEmailConfirmationBanner"] is not true)
+{
+    <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2" role="status">
+        <span>
+            <i class="fas fa-envelope me-2"></i>
+            Please confirm your e-mail address with the link we sent you. Appointment notifications go only to confirmed addresses.
+        </span>
+        <form asp-page="/Account/ResendConfirmation" method="post">
+            <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+            <button type="submit" class="btn btn-sm btn-outline-dark">Send the e-mail again</button>
+        </form>
+    </div>
+}

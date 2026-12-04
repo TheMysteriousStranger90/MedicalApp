@@ -6,37 +6,99 @@ on:
   pull_request:
     branches: [ develop, master ]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
 jobs:
   build-and-test:
-    name: Build & Test (.NET 9)
+    name: Build & test
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Setup .NET 9
-        uses: actions/setup-dotnet@v4
+      # SDK from global.json; the NuGet cache is keyed on the lock files.
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '9.0.x'
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
 
+      - name: Restore tools
+        run: dotnet tool restore
+
+      # Fails when a package graph no longer matches its packages.lock.json.
       - name: Restore
-        run: dotnet restore MedicalApp.sln
+        run: dotnet restore MedicalApp.slnx --locked-mode
 
-      - name: Build (Release)
-        run: dotnet build MedicalApp.sln -c Release --no-restore
+      - name: Format
+        run: dotnet format MedicalApp.slnx --verify-no-changes --no-restore
 
+      # TreatWarningsAsErrors is set in Directory.Build.props.
+      - name: Build
+        run: dotnet build MedicalApp.slnx -c Release --no-restore
+
+      # The model must match the last migration. The connection string is only needed to build the
+      # context; nothing connects to it.
+      - name: EF Core model matches migrations
+        env:
+          ConnectionStrings__DefaultConnection: Server=unused;Database=unused
+        run: >
+          dotnet ef migrations has-pending-model-changes
+          --project src/Medical.Infrastructure
+          --startup-project src/Medical.GrpcService
+          --configuration Release
+          --no-build
+
+      # Microsoft.Testing.Platform (global.json). Integration tests start SQL Server through
+      # Testcontainers on the runner's Docker engine.
       - name: Test
         run: >
-          dotnet test MedicalApp.sln
+          dotnet test
+          --solution MedicalApp.slnx
           -c Release
           --no-build
-          --logger "trx;LogFileName=results.trx"
           --results-directory ./TestResults
+          --report-trx
+          --coverage
+          --coverage-output-format cobertura
 
       - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
         with:
           name: test-results
-          path: ./TestResults/*.trx
+          path: |
+            ./TestResults/**/*.trx
+            ./TestResults/**/*.cobertura.xml
+          if-no-files-found: warn
+
+  contract:
+    name: gRPC contract (buf)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Lint and format always; breaking changes against the target branch on pull requests.
+      - name: Lint, format and breaking-change check
+        uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6 # v1.7.0
+        with:
+          lint: true
+          format: true
+          breaking: ${{ github.event_name == 'pull_request' }}
+          push: false
+          pr_comment: false

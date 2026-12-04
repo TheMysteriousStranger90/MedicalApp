@@ -1,0 +1,17 @@
+@model (string PageName, string NextPageToken, IDictionary<string, string?> Route)
+@if (!string.IsNullOrEmpty(Model.NextPageToken) || Model.Route.ContainsKey("pageToken"))
+{
+    <nav class="d-flex justify-content-between mt-3" aria-label="Pages">
+        <a class="btn btn-outline-secondary btn-sm" asp-page="@Model.PageName" asp-all-route-data="@Model.Route.Where(r => r.Key != "pageToken").ToDictionary(r => r.Key, r => r.Value ?? string.Empty)">
+            <i class="fas fa-angle-double-left me-1"></i> First page
+        </a>
+        @if (!string.IsNullOrEmpty(Model.NextPageToken))
+        {
+            var next = Model.Route.Where(r => r.Key != "pageToken").ToDictionary(r => r.Key, r => r.Value ?? string.Empty);
+            next["pageToken"] = Model.NextPageToken;
+            <a class="btn btn-outline-primary btn-sm" asp-page="@Model.PageName" asp-all-route-data="next">
+                Next page <i class="fas fa-angle-right ms-1"></i>
+            </a>
+        }
+    </nav>
+}

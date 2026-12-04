@@ -1,77 +1,51 @@
-﻿@page
-@using Medical.Client.Helpers
-@using Microsoft.AspNetCore.Mvc.TagHelpers
-@model Medical.Client.Models.Schedule.IndexModel
+@page
+@model Medical.Client.Pages.Schedule.IndexModel
 @{
-    ViewData["Title"] = "My Schedules";
+    ViewData["Title"] = "My schedules";
 }
 
-<div class="container">
-    @Html.AntiForgeryToken()
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2><i class="fas fa-calendar me-2"></i>My Schedules</h2>
-        <a asp-page="./Create" class="btn btn-primary">
-            <i class="fas fa-plus me-2"></i>Create New Schedule
-        </a>
-    </div>
-
-    @if (Model.ErrorMessage != null)
-    {
-        <div class="alert alert-danger">@Model.ErrorMessage</div>
-    }
-
-    @if (!Model.Schedules.Any())
-    {
-        <div class="alert alert-info">
-            No schedules found.
-        </div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-striped table-hover">
-                <thead>
-                <tr>
-                    <th>Day</th>
-                    <th>Start Time</th>
-                    <th>End Time</th>
-                    <th>Duration</th>
-                    <th>Status</th>
-                    <th>Valid Period</th>
-                    <th>Actions</th>
-                </tr>
-                </thead>
-                <tbody>
-                @foreach (var schedule in Model.Schedules)
-                {
-                    <tr>
-                        <td>@(((DayOfWeek)schedule.DayOfWeek).ToFormattedDayOfWeek())</td>
-                        <td>@schedule.StartTime.ToLocalDateTime().ToString("HH:mm")</td>
-                        <td>@schedule.EndTime.ToLocalDateTime().ToString("HH:mm")</td>
-                        <td>@schedule.SlotDurationMinutes min</td>
-                        <td>
-                                <span class="badge bg-@(schedule.IsAvailable ? "success" : "danger")">
-                                    @(schedule.IsAvailable ? "Available" : "Unavailable")
-                                </span>
-                        </td>
-                        <td>
-                            @schedule.ValidFrom.ToDateTime().ToString("d") -
-                            @schedule.ValidTo.ToDateTime().ToString("d")
-                        </td>
-                        <td>
-                            <form method="post" style="display: inline;">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="DeleteId" value="@schedule.Id"/>
-                                <button type="submit" class="btn btn-sm btn-danger"
-                                        onclick="return confirm('Are you sure you want to delete this schedule?');">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                }
-                </tbody>
-            </table>
-        </div>
-    }
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0"><i class="fas fa-calendar-alt me-2"></i> My schedules</h1>
+    <a asp-page="./Create" class="btn btn-primary"><i class="fas fa-plus me-1"></i> New schedule</a>
 </div>
+
+@if (Model.Schedules.Count == 0)
+{
+    <div class="alert alert-info">You have no schedules yet. Create one so that patients can book your time.</div>
+}
+else
+{
+    <div class="card">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+            <tr><th>Day</th><th>Hours</th><th>Slot</th><th>Valid</th><th>Bookable</th><th></th></tr>
+            </thead>
+            <tbody>
+            @foreach (var schedule in Model.Schedules)
+            {
+                var validTo = schedule.ValidTo.ToDateOnly();
+                <tr>
+                    <td>@schedule.DayOfWeek.ToDayOfWeek()</td>
+                    <td>@schedule.StartTime.ToDisplay()–@schedule.EndTime.ToDisplay()</td>
+                    <td>@schedule.SlotDurationMinutes min</td>
+                    <td>from @Clock.FormatDate(schedule.ValidFrom.ToDateOnly()!.Value)@(validTo is { } to ? " to " + Clock.FormatDate(to) : string.Empty)</td>
+                    <td>
+                        <form method="post" asp-page-handler="Availability" asp-route-id="@schedule.ScheduleId" class="d-inline">
+                            <input type="hidden" name="isAvailable" value="@((!schedule.IsAvailable).ToString())" />
+                            <button type="submit" class="btn btn-sm @(schedule.IsAvailable ? "btn-success" : "btn-outline-secondary")">
+                                @(schedule.IsAvailable ? "Open" : "Closed")
+                            </button>
+                        </form>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a asp-page="./Edit" asp-route-id="@schedule.ScheduleId" class="btn btn-sm btn-outline-primary">Edit</a>
+                        <form method="post" asp-page-handler="Delete" asp-route-id="@schedule.ScheduleId" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

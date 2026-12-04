@@ -1,187 +1,147 @@
-using Medical.GrpcService.Context;
+using System.Globalization;
+using System.Security.Cryptography.X509Certificates;
+using Grpc.AspNetCore.HealthChecks;
+using Medical.Application;
+using Medical.Application.Abstractions.Authentication;
+using Medical.Application.Common;
+using Medical.GrpcService.Authentication;
 using Medical.GrpcService.Extensions;
-using Medical.GrpcService.Services;
+using Medical.GrpcService.Grpc;
+using Medical.GrpcService.Grpc.Services;
+using Medical.GrpcService.Security;
+using Medical.Infrastructure;
+using Medical.Infrastructure.Outbox;
+using Medical.Infrastructure.Persistence;
+using Medical.Infrastructure.Persistence.Seeding;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Serilog;
 using Serilog.Events;
 
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Override("Microsoft", LogEventLevel.Information)
     .Enrich.FromLogContext()
-    .WriteTo.Console()
+    .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture)
     .CreateBootstrapLogger();
 
 try
 {
     Log.Information("Starting Medical.GrpcService");
 
-    WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+    var builder = WebApplication.CreateBuilder(args);
 
-    builder.Host.UseSerilog((ctx, services, cfg) =>
-        cfg.ReadFrom.Configuration(ctx.Configuration)
-            .ReadFrom.Services(services)
-            .Enrich.FromLogContext());
+    // Serilog renders the logs and forwards them to the OpenTelemetry logger provider (writeToProviders), which is the
+    // only other provider. preserveStaticLogger keeps the bootstrap logger unfrozen, so tests can start several hosts.
+    builder.Logging.ClearProviders();
+    builder.Services.AddSerilog(
+        (services, configuration) => configuration.ReadFrom.Configuration(builder.Configuration)
+            .ReadFrom.Services(services),
+        preserveStaticLogger: true,
+        writeToProviders: true);
 
-    builder.WebHost.ConfigureKestrel((ctx, options) =>
+    // Endpoints, protocols, certificates and limits come from the "Kestrel" configuration section.
+
+    builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(30));
+
+    builder.Services.AddSingleton(TimeProvider.System);
+    builder.Services.AddOptions<ClinicOptions>().BindConfiguration(ClinicOptions.SectionName).ValidateOnStart();
+    builder.Services.AddOptions<NotificationOptions>().BindConfiguration(NotificationOptions.SectionName).ValidateOnStart();
+    builder.Services.AddApplication(builder.Configuration["MediatR:LicenseKey"]);
+    builder.Services.AddInfrastructure();
+
+    // Infrastructure keeps the Data Protection keys (they protect e-mail confirmation tokens) in the database. Encrypt
+    // them at rest with the server certificate when one is configured (Docker), so backups and exports of the database
+    // do not carry usable keys. Without it (local development, tests) they stay in plain text and a warning is logged.
+    // Changing the certificate makes older keys unreadable: only confirmation links from the last 24 hours break.
+    if (builder.Configuration["Kestrel:Certificates:Default:Path"] is { Length: > 0 } certificatePath)
     {
-        options.Limits.MaxConcurrentConnections = 1000;
-        options.Limits.MaxConcurrentUpgradedConnections = 1000;
-        options.Limits.Http2.MaxStreamsPerConnection = 100;
+        builder.Services.AddDataProtection().ProtectKeysWithCertificate(X509CertificateLoader.LoadPkcs12FromFile(
+            certificatePath, builder.Configuration["Kestrel:Certificates:Default:Password"]));
+    }
+    builder.Services.AddOutboxHandlersFrom(typeof(ClinicCalendar).Assembly);
 
-        if (ctx.HostingEnvironment.IsDevelopment())
-        {
-            // Use ListenAnyIP so the service is reachable from other Docker containers
-            // via the bridge network (ListenLocalhost only binds 127.0.0.1 and is
-            // invisible to sibling containers).
-            var devCertPath     = ctx.Configuration["Kestrel:Certificates:Default:Path"];
-            var devCertPassword = ctx.Configuration["Kestrel:Certificates:Default:Password"];
+    // Off in tests, which call IOutboxRunner themselves. Several instances may run it side by side (claims are leased).
+    if (builder.Configuration.GetValue("Outbox:Enabled", defaultValue: true))
+    {
+        builder.Services.AddOutboxProcessor();
+    }
 
-            options.ListenAnyIP(7084, o =>
-            {
-                o.Protocols = HttpProtocols.Http2;
-                // When running inside Docker a PFX is mounted and its path injected via
-                // ASPNETCORE_Kestrel__Certificates__Default__Path; use it.
-                // For plain "dotnet run" outside Docker fall back to the ASP.NET dev-cert.
-                if (!string.IsNullOrEmpty(devCertPath) && File.Exists(devCertPath))
-                    o.UseHttps(devCertPath, devCertPassword);
-                else
-                    o.UseHttps(); // ASP.NET Core development certificate (local dev)
-            });
-            options.ListenAnyIP(5006, o => { o.Protocols = HttpProtocols.Http1; });
-        }
-        else
-        {
-            string certPath = ctx.Configuration["Kestrel:Certificates:Default:Path"]
-                              ?? throw new InvalidOperationException(
-                                  "Kestrel:Certificates:Default:Path must be configured in Production. " +
-                                  "Set via Kestrel__Certificates__Default__Path environment variable.");
+    builder.Services.AddHttpContextAccessor();
+    builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
+    builder.Services.AddJwtAuthentication();
+    builder.Services.AddAuthorizationBuilder()
+        .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
-            string? certPassword = ctx.Configuration["Kestrel:Certificates:Default:Password"];
-            if (string.IsNullOrEmpty(certPassword))
-            {
-                throw new InvalidOperationException(
-                    "Kestrel:Certificates:Default:Password must be set in Production. " +
-                    "Set via Kestrel__Certificates__Default__Password environment variable.");
-            }
+    builder.Services.AddMedicalRateLimiting();
 
-            // HTTP/2 + TLS for gRPC
-            options.ListenAnyIP(7084, o =>
-            {
-                o.Protocols = HttpProtocols.Http2;
-                o.UseHttps(certPath, certPassword);
-            });
-
-            // Plain HTTP/1.1 for Kubernetes liveness/readiness probes and internal load balancers
-            options.ListenAnyIP(8080, o => { o.Protocols = HttpProtocols.Http1; });
-        }
-    });
-
-    builder.Services.Configure<HostOptions>(o =>
-        o.ShutdownTimeout = TimeSpan.FromSeconds(30));
-
-    builder.Services.AddApplicationServices(builder.Configuration);
-    builder.Services.AddIdentityServices(builder.Configuration);
+    // grpc.health.v1 for gRPC-aware probes and load balancers, plus the HTTP endpoints below.
+    builder.Services.AddGrpcHealthChecks().AddDbContextCheck<MedicalDbContext>(tags: ["ready", "db"]);
+    builder.Services.Configure<GrpcHealthChecksOptions>(options => options.UseHealthChecksCache = false);
 
     builder.Services.AddGrpc(options =>
     {
         options.EnableDetailedErrors = builder.Environment.IsDevelopment();
-        options.MaxReceiveMessageSize = 16 * 1024 * 1024; // 16 MB
-        options.MaxSendMessageSize = 16 * 1024 * 1024; // 16 MB
+        options.Interceptors.Add<ExceptionInterceptor>();
     });
 
     if (builder.Environment.IsDevelopment())
+    {
         builder.Services.AddGrpcReflection();
-
-    builder.Services.AddCors(options =>
-    {
-        options.AddPolicy("AllowGrpcWeb", policy =>
-        {
-            policy.AllowAnyOrigin()
-                .AllowAnyMethod()
-                .AllowAnyHeader()
-                .WithExposedHeaders(
-                    "Grpc-Status", "Grpc-Message",
-                    "Grpc-Encoding", "Grpc-Accept-Encoding");
-        });
-    });
-
-    builder.Services.AddOpenTelemetryObservability(builder.Configuration);
-
-    WebApplication app = builder.Build();
-
-    try
-    {
-        using IServiceScope scope = app.Services.CreateScope();
-        ApplicationDbContext context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        await context.MigrateAndCreateDataAsync(scope.ServiceProvider);
-    }
-    catch (Exception ex)
-    {
-        Log.Fatal(ex, "Database migration or seeding failed — cannot start service");
-        throw;
     }
 
-    if (app.Environment.IsDevelopment())
-        app.UseDeveloperExceptionPage();
-    else
+    builder.Services.AddObservability(builder.Configuration, builder.Environment);
+
+    var app = builder.Build();
+
+    await using (var scope = app.Services.CreateAsyncScope())
     {
-        app.UseExceptionHandler(exBuilder =>
-            exBuilder.Run(ctx =>
-            {
-                ctx.Response.StatusCode = StatusCodes.Status500InternalServerError;
-                return Task.CompletedTask;
-            }));
+        await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(app.Lifetime.ApplicationStopping);
     }
+
+    app.UseSerilogRequestLogging(options => options.GetLevel = (context, _, exception) =>
+        exception is not null || context.Response.StatusCode >= StatusCodes.Status500InternalServerError ? LogEventLevel.Error
+        : context.Request.Path.StartsWithSegments("/health") || context.Request.Path.StartsWithSegments("/grpc.health.v1.Health") ? LogEventLevel.Verbose
+        : LogEventLevel.Information);
 
     app.UseRouting();
-    app.UseCors("AllowGrpcWeb");
-    app.UseGrpcWeb(new GrpcWebOptions { DefaultEnabled = true });
     app.UseAuthentication();
     app.UseAuthorization();
+    app.UseRateLimiter();
 
-    app.MapPrometheusScrapingEndpoint();
-
-    app.MapGrpcService<AuthenticationGrpcService>().EnableGrpcWeb();
-    app.MapGrpcService<AppointmentGrpcService>().EnableGrpcWeb();
-    app.MapGrpcService<DoctorGrpcService>().EnableGrpcWeb();
-    app.MapGrpcService<PatientGrpcService>().EnableGrpcWeb();
-    app.MapGrpcService<MedicalRecordGrpcService>().EnableGrpcWeb();
+    app.MapGrpcService<AuthGrpcService>().RequireRateLimiting(RateLimitPolicies.Auth);
+    app.MapGrpcService<DoctorGrpcService>();
+    app.MapGrpcService<ScheduleGrpcService>();
+    app.MapGrpcService<AppointmentGrpcService>();
+    app.MapGrpcService<PatientGrpcService>();
+    app.MapGrpcService<MedicalRecordGrpcService>();
 
     if (app.Environment.IsDevelopment())
-        app.MapGrpcReflectionService();
-
-    // Liveness: is the process up? (no heavy checks)
-    app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
-
-    // Readiness: are all dependencies (DB etc.) ready to serve traffic?
-    app.MapHealthChecks("/health/ready", new HealthCheckOptions
     {
-        Predicate = hc => hc.Tags.Contains("ready")
-    });
+        app.MapGrpcReflectionService().AllowAnonymous();
+    }
 
-    // Aggregate endpoint for backwards compatibility
-    app.MapHealthChecks("/health");
+    app.MapGrpcHealthChecksService().AllowAnonymous().DisableRateLimiting();
 
-    app.MapGet("/", () => "Communication with gRPC endpoints must be made through a gRPC client.");
-    app.MapGet("/version", () => Results.Ok(new
-    {
-        Version = "1.1.0",
-        Environment = app.Environment.EnvironmentName,
-        MachineName = Environment.MachineName
-    }));
-    app.MapGet("/docs", () => Results.Redirect("https://github.com/TheMysteriousStranger90/MedicalApp"));
+    app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false })
+        .AllowAnonymous().DisableRateLimiting().OnManagementPort(app.Configuration);
+    app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") })
+        .AllowAnonymous().DisableRateLimiting().OnManagementPort(app.Configuration);
+    app.MapHealthChecks("/health")
+        .AllowAnonymous().DisableRateLimiting().OnManagementPort(app.Configuration);
+
+    app.MapGet("/", () => "Communication with gRPC endpoints must be made through a gRPC client.").AllowAnonymous();
 
     await app.RunAsync();
 }
-catch (Exception ex) when (ex is not OperationCanceledException)
+catch (Exception exception) when (exception is not OperationCanceledException and not HostAbortedException)
 {
-    Log.Fatal(ex, "Application terminated unexpectedly");
+    Log.Fatal(exception, "Application terminated unexpectedly");
     return 1;
 }
 finally
 {
-    Log.CloseAndFlush();
+    await Log.CloseAndFlushAsync();
 }
 
 return 0;

@@ -57,3 +57,14 @@ csharp_new_line_before_catch = true
 csharp_new_line_before_finally = true
 # IDE diagnostics
 dotnet_diagnostic.IDE0055.severity = suggestion
+
+# Banned APIs (BannedSymbols.txt) are errors, not hints
+dotnet_diagnostic.RS0030.severity = error
+
+[**/Migrations/*.cs]
+# EF Core scaffolds migrations; analyzers do not apply to generated code
+generated_code = true
+
+[tests/**.cs]
+# Test names follow MethodName_Scenario_ExpectedResult
+dotnet_diagnostic.CA1707.severity = none

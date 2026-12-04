@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package medical.v1;
+
+import "google/protobuf/timestamp.proto";
+import "medical/v1/common.proto";
+
+option csharp_namespace = "Medical.Contracts.V1";
+
+// Issues access tokens and confirms e-mail addresses. The only service that accepts anonymous calls;
+// ResendEmailConfirmation is the exception and needs a signed-in caller.
+service AuthService {
+  // Exchanges e-mail and password for an access token.
+  rpc Login(LoginRequest) returns (LoginResponse);
+  // Creates a patient account, signs it in and sends a confirmation e-mail.
+  rpc RegisterPatient(RegisterPatientRequest) returns (RegisterPatientResponse);
+  // Confirms an e-mail address with the user id and token from the confirmation link. A wrong or expired token and
+  // an unknown user give the same error (auth.invalid-confirmation-token).
+  rpc ConfirmEmail(ConfirmEmailRequest) returns (ConfirmEmailResponse);
+  // Sends a new confirmation e-mail to the address of the signed-in caller; does nothing when it is already confirmed.
+  rpc ResendEmailConfirmation(ResendEmailConfirmationRequest) returns (ResendEmailConfirmationResponse);
+}
+
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  AccessToken access_token = 1;
+}
+
+message RegisterPatientRequest {
+  string email = 1;
+  string password = 2;
+  string full_name = 3;
+  Date date_of_birth = 4;
+  Gender gender = 5;
+  string phone = 6;
+  string address = 7;
+  string emergency_contact = 8;
+}
+
+message RegisterPatientResponse {
+  AccessToken access_token = 1;
+}
+
+message ConfirmEmailRequest {
+  string user_id = 1;
+  // The token exactly as it appears in the confirmation link (URL-safe base64).
+  string token = 2;
+}
+
+message ConfirmEmailResponse {}
+
+message ResendEmailConfirmationRequest {}
+
+message ResendEmailConfirmationResponse {}
+
+// A bearer token for the authorization metadata of later calls.
+message AccessToken {
+  string token = 1;
+  google.protobuf.Timestamp expire_time = 2;
+  string user_id = 3;
+  repeated string roles = 4;
+  // Set when the account belongs to a doctor.
+  string doctor_id = 5;
+  // Set when the account belongs to a patient.
+  string patient_id = 6;
+  // Whether the e-mail address was confirmed when the token was issued.
+  bool email_verified = 7;
+}

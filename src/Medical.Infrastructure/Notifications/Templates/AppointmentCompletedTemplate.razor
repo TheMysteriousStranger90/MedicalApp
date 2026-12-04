@@ -1,0 +1,15 @@
+@using Medical.Application.Features.Notifications.Appointments
+@* Visit completed: a link to the summary, never diagnoses, treatment, notes or anything else of the medical record. *@
+<EmailLayout Title="@AppointmentCompletedEmail.Subject">
+    <h1 style="margin:0 0 16px 0;font-size:20px;color:#1f6f8b;">@AppointmentCompletedEmail.Subject</h1>
+    <p style="margin:0 0 24px 0;">@Model.Lead</p>
+    <p style="margin:0 0 24px 0;">
+        <a href="@Model.SummaryUrl" style="display:inline-block;padding:10px 20px;background-color:#1f6f8b;color:#ffffff;text-decoration:none;border-radius:4px;">Open the visit summary</a>
+    </p>
+    <p style="margin:0;font-size:13px;color:#6b7782;">For your privacy, e-mails from MedicalApp never contain medical details. Please sign in to read the summary.</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired]
+    public AppointmentCompletedEmail Model { get; set; } = default!;
+}

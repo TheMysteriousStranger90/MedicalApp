@@ -1,0 +1,5 @@
+P:System.DateTime.Now;Inject TimeProvider (or ClinicCalendar) instead
+P:System.DateTime.UtcNow;Inject TimeProvider (or ClinicCalendar) instead
+P:System.DateTime.Today;Use ClinicCalendar.Today: "today" depends on the clinic's time zone
+P:System.DateTimeOffset.Now;Inject TimeProvider (or ClinicCalendar) instead
+P:System.DateTimeOffset.UtcNow;Inject TimeProvider (or ClinicCalendar) instead

@@ -1,0 +1,58 @@
+@page "{id}"
+@model Medical.Client.Pages.Schedule.EditModel
+@{
+    ViewData["Title"] = "Edit schedule";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card p-4">
+            <h1 class="h4 mb-3"><i class="fas fa-calendar-plus me-2"></i> Edit schedule</h1>
+            <p class="text-muted">Hours are in the clinic's time zone. Free future slots are regenerated; booked appointments are kept and must fit the new hours.</p>
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="Input.DayOfWeek" class="form-label"></label>
+                        <select asp-for="Input.DayOfWeek" asp-items="Html.GetEnumSelectList<DayOfWeek>()" class="form-select"></select>
+                        <span asp-validation-for="Input.DayOfWeek" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Input.StartTime" class="form-label"></label>
+                        <input asp-for="Input.StartTime" class="form-control" type="time" />
+                        <span asp-validation-for="Input.StartTime" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Input.EndTime" class="form-label"></label>
+                        <input asp-for="Input.EndTime" class="form-control" type="time" />
+                        <span asp-validation-for="Input.EndTime" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Input.SlotDurationMinutes" class="form-label"></label>
+                        <input asp-for="Input.SlotDurationMinutes" class="form-control" />
+                        <span asp-validation-for="Input.SlotDurationMinutes" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <div class="form-check">
+                            <input asp-for="Input.IsAvailable" class="form-check-input" />
+                            <label asp-for="Input.IsAvailable" class="form-check-label"></label>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Input.Notes" class="form-label"></label>
+                        <textarea asp-for="Input.Notes" class="form-control" rows="2"></textarea>
+                        <span asp-validation-for="Input.Notes" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <a asp-page="./Index" class="btn btn-outline-secondary">Back</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

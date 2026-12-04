@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package medical.v1;
+
+option csharp_namespace = "Medical.Contracts.V1";
+
+// An amount of money. Mirrors google.type.Money: units + nanos (10^-9 of a unit), same sign.
+message Money {
+  // ISO 4217 currency code, for example "USD" or "UAH".
+  string currency_code = 1;
+  // Whole units of the amount.
+  int64 units = 2;
+  // Nano (10^-9) units of the amount, between -999,999,999 and +999,999,999.
+  int32 nanos = 3;
+}
+
+// A calendar date without time zone. Mirrors google.type.Date.
+message Date {
+  int32 year = 1;
+  int32 month = 2;
+  int32 day = 3;
+}
+
+// A wall-clock time of day in the clinic's time zone. Mirrors google.type.TimeOfDay.
+message TimeOfDay {
+  int32 hours = 1;
+  int32 minutes = 2;
+}
+
+enum Weekday {
+  WEEKDAY_UNSPECIFIED = 0;
+  WEEKDAY_MONDAY = 1;
+  WEEKDAY_TUESDAY = 2;
+  WEEKDAY_WEDNESDAY = 3;
+  WEEKDAY_THURSDAY = 4;
+  WEEKDAY_FRIDAY = 5;
+  WEEKDAY_SATURDAY = 6;
+  WEEKDAY_SUNDAY = 7;
+}
+
+enum Gender {
+  GENDER_UNSPECIFIED = 0;
+  GENDER_MALE = 1;
+  GENDER_FEMALE = 2;
+}

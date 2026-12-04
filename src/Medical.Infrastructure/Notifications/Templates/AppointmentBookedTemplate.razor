@@ -1,0 +1,16 @@
+@using Medical.Application.Features.Notifications.Appointments
+@* Booking e-mail (patient: confirmation, doctor: new appointment). Time, names, specialization and a link only; never symptoms. *@
+<EmailLayout Title="@Model.Subject">
+    <h1 style="margin:0 0 16px 0;font-size:20px;color:#1f6f8b;">@Model.Heading</h1>
+    <p style="margin:0 0 16px 0;">@Model.Lead</p>
+    <p style="margin:0 0 24px 0;"><strong>When:</strong> @Model.StartsAt</p>
+    <p style="margin:0 0 24px 0;">
+        <a href="@Model.AppointmentUrl" style="display:inline-block;padding:10px 20px;background-color:#1f6f8b;color:#ffffff;text-decoration:none;border-radius:4px;">View the appointment</a>
+    </p>
+    <p style="margin:0;font-size:13px;color:#6b7782;">A calendar invitation is attached.</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired]
+    public AppointmentBookedEmail Model { get; set; } = default!;
+}

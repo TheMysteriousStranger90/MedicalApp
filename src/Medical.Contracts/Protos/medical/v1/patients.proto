@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package medical.v1;
+
+import "medical/v1/common.proto";
+
+option csharp_namespace = "Medical.Contracts.V1";
+
+// Patient profiles. Patients see themselves; doctors see patients they have appointments with.
+service PatientService {
+  rpc GetPatient(GetPatientRequest) returns (GetPatientResponse);
+  rpc ListPatients(ListPatientsRequest) returns (ListPatientsResponse);
+}
+
+message Patient {
+  string patient_id = 1;
+  string full_name = 2;
+  Date date_of_birth = 3;
+  Gender gender = 4;
+  string phone = 5;
+  string address = 6;
+  string emergency_contact = 7;
+  string blood_group = 8;
+  string allergies = 9;
+  string chronic_conditions = 10;
+}
+
+message GetPatientRequest {
+  string patient_id = 1;
+}
+
+message GetPatientResponse {
+  Patient patient = 1;
+}
+
+message ListPatientsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListPatientsResponse {
+  repeated Patient patients = 1;
+  string next_page_token = 2;
+}
