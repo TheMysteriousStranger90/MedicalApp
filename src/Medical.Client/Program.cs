@@ -1,9 +1,10 @@
 using System.Globalization;
+using System.Security.Cryptography.X509Certificates;
 using Medical.Client.Authentication;
+using Medical.Client.Backend;
 using Medical.Client.Configuration;
 using Medical.Client.Errors;
 using Medical.Client.Formatting;
-using Medical.Client.Backend;
 using Medical.Client.Observability;
 using Medical.Client.Security;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -74,11 +75,17 @@ try
         options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
     });
 
-    // Keys protect the session cookie: persist them (a volume in Docker) so a restart does not sign everybody out.
+    // Keys protect the session cookie: persist them (a volume in Docker) so a restart does not sign everybody out,
+    // and encrypt them at rest with the site's certificate when one is configured.
     var dataProtection = builder.Services.AddDataProtection().SetApplicationName("Medical.Client");
     if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
     {
         dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+        if (builder.Configuration["Kestrel:Certificates:Default:Path"] is { Length: > 0 } certificatePath)
+        {
+            dataProtection.ProtectKeysWithCertificate(X509CertificateLoader.LoadPkcs12FromFile(
+                certificatePath, builder.Configuration["Kestrel:Certificates:Default:Password"]));
+        }
     }
 
     builder.Services.AddHttpContextAccessor();

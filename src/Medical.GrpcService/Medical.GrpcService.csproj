@@ -28,7 +28,11 @@
   </ItemGroup>
 
   <ItemGroup Label="Logging">
+    <!-- Direct, not only pinned: Program.cs calls ReadFrom.Configuration, and the EF migration bundle (built outside this
+         repository's Directory.Packages.props) would otherwise ship the older transitive version and fail to load it. -->
+    <PackageReference Include="Serilog" />
     <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Settings.Configuration" />
     <PackageReference Include="Serilog.Enrichers.Environment" />
     <PackageReference Include="Serilog.Expressions" />
   </ItemGroup>

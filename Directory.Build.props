@@ -9,6 +9,8 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <Optimize Condition="'$(Configuration)' == 'Release'">true</Optimize>
+    <!-- packages.lock.json in every project: reproducible restores, cached and verified in CI and Docker (locked mode). -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 
   <!-- Wall-clock reads go through TimeProvider (see BannedSymbols.txt). -->

@@ -1,12 +1,12 @@
 using Grpc.Core;
 using Medical.Contracts.V1;
 using Medical.Domain.Common;
-using Money = Medical.Domain.Common.Money;
 using Medical.Domain.Patients;
 using Medical.GrpcService.IntegrationTests.Infrastructure;
 using Medical.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using DoctorId = Medical.Domain.Doctors.DoctorId;
+using Money = Medical.Domain.Common.Money;
 using Schedule = Medical.Domain.Schedules.Schedule;
 
 namespace Medical.GrpcService.IntegrationTests.Appointments;

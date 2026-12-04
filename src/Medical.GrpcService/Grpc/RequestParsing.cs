@@ -1,7 +1,7 @@
 using Google.Protobuf.WellKnownTypes;
 using Medical.Contracts.V1;
-using DomainGender = Medical.Domain.Patients.Gender;
 using DomainAppointmentStatus = Medical.Domain.Appointments.AppointmentStatus;
+using DomainGender = Medical.Domain.Patients.Gender;
 
 namespace Medical.GrpcService.Grpc;
 

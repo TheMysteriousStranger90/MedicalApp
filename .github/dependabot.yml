@@ -1,0 +1,58 @@
+version: 2
+
+updates:
+  # Central Package Management: Dependabot edits Directory.Packages.props and the lock files.
+  # Microsoft.*, System.* and EF Core stay on the 10.x line of the target framework (net10.0).
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    target-branch: develop
+    open-pull-requests-limit: 10
+    ignore:
+      - dependency-name: "Microsoft.*"
+        update-types: [ "version-update:semver-major" ]
+      - dependency-name: "System.*"
+        update-types: [ "version-update:semver-major" ]
+      - dependency-name: "MediatR"            # v15 is the licensed line this project uses
+        update-types: [ "version-update:semver-major" ]
+    groups:
+      microsoft:
+        patterns: [ "Microsoft.*", "System.*" ]
+      grpc:
+        patterns: [ "Grpc.*", "Google.Protobuf" ]
+      opentelemetry:
+        patterns: [ "OpenTelemetry*" ]
+      serilog:
+        patterns: [ "Serilog*" ]
+      testing:
+        patterns: [ "xunit*", "Testcontainers*", "TngTech.*", "Microsoft.Testing.*" ]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    target-branch: develop
+    groups:
+      actions:
+        patterns: [ "*" ]
+
+  # Base images in the Dockerfiles (sdk/aspnet 10.0 stay on the 10.0 tag line).
+  - package-ecosystem: docker
+    directories:
+      - /src/Medical.GrpcService
+      - /src/Medical.Client
+    schedule:
+      interval: weekly
+      day: monday
+    target-branch: develop
+
+  # SQL Server image in docker-compose.yml.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    target-branch: develop

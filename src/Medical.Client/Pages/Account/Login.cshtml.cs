@@ -1,11 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 using Grpc.Core;
-using GrpcStatusCode = Grpc.Core.StatusCode;
 using Medical.Client.Authentication;
 using Medical.Client.Errors;
 using Medical.Contracts.V1;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using GrpcStatusCode = Grpc.Core.StatusCode;
 
 namespace Medical.Client.Pages.Account;
 

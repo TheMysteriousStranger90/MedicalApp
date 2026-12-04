@@ -15,7 +15,7 @@ namespace Medical.GrpcService.IntegrationTests.Infrastructure;
 /// </summary>
 public sealed class MedicalApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly MsSqlContainer database = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+    private readonly MsSqlContainer database = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04").Build();
 
     private readonly string signingKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
 

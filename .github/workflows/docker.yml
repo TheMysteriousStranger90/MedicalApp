@@ -1,4 +1,4 @@
-name: Docker Build
+name: Docker
 
 on:
   push:
@@ -6,45 +6,158 @@ on:
   pull_request:
     branches: [ develop, master ]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  docker-build:
-    name: Docker Build (dry-run)
+  images:
+    name: Build, smoke test and scan images
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+      security-events: write   # Trivy results in code scanning
+    env:
+      IMAGE_TAG: ci            # docker-compose.yml names the images medicalapp/<service>:${IMAGE_TAG}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - name: Create dummy certs (CI only — not for production)
-        run: |
-          mkdir -p certs
-          openssl req -x509 -nodes -days 1 -newkey rsa:2048 \
-            -keyout certs/server.key -out certs/server.crt \
-            -subj "/CN=localhost"
-          openssl pkcs12 -export -out certs/server.pfx \
-            -inkey certs/server.key -in certs/server.crt \
-            -passout pass:P@ssw0rd!
-          cp certs/server.pfx certs/client.pfx
-
-      - name: Build grpcservice image
-        uses: docker/build-push-action@v6
+      # One cache scope per image, so the three builds do not evict each other's layers.
+      - name: Build migrator image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: src/Medical.GrpcService/Dockerfile
+          target: migrator
+          load: true
           push: false
-          tags: medical.grpcservice:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          tags: medicalapp/migrator:ci
+          cache-from: type=gha,scope=migrator
+          cache-to: type=gha,mode=max,scope=migrator
+
+      - name: Build grpcservice image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: src/Medical.GrpcService/Dockerfile
+          target: runtime
+          load: true
+          push: false
+          tags: medicalapp/grpcservice:ci
+          cache-from: type=gha,scope=grpcservice
+          cache-to: type=gha,mode=max,scope=grpcservice
 
       - name: Build client image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: src/Medical.Client/Dockerfile
+          load: true
           push: false
-          tags: medical.client:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          tags: medicalapp/client:ci
+          cache-from: type=gha,scope=client
+          cache-to: type=gha,mode=max,scope=client
+
+      # Runs the production-like docker-compose.yml (no override, no demo data) on the images above with
+      # throwaway secrets and a throwaway CA: the migrator must finish, every health check must pass, and the
+      # client's readiness check calls the service's grpc.health.v1 over TLS.
+      - name: Smoke test the compose stack
+        run: |
+          certs="$RUNNER_TEMP/certs"
+          mkdir -p "$certs"
+          cert_password="$(openssl rand -hex 16)"
+          (
+            cd "$certs"
+            openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=CI Medical CA" \
+              -keyout ca.key -out medical-ca.crt \
+              -addext "basicConstraints=critical,CA:TRUE,pathlen:0" -addext "keyUsage=critical,keyCertSign,cRLSign"
+            for pair in server:grpcservice client:client; do
+              name="${pair%%:*}"; host="${pair##*:}"
+              openssl req -newkey rsa:2048 -nodes -subj "/CN=$host" -keyout "$name.key" -out "$name.csr"
+              printf 'subjectAltName=DNS:localhost,DNS:%s\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n' "$host" > "$name.ext"
+              openssl x509 -req -days 1 -in "$name.csr" -CA medical-ca.crt -CAkey ca.key -CAcreateserial \
+                -extfile "$name.ext" -out "$name.crt"
+              openssl pkcs12 -export -inkey "$name.key" -in "$name.crt" -out "$name.pfx" -passout "pass:$cert_password"
+            done
+            chmod 644 server.pfx client.pfx medical-ca.crt   # the containers run as a non-root user
+          )
+          {
+            echo "MSSQL_SA_PASSWORD=Ci1!$(openssl rand -hex 12)"
+            echo "TOKEN_SECRET_KEY=$(openssl rand -base64 72 | tr -d '\n')"
+            echo "CERT_PASSWORD=$cert_password"
+            echo "CERTS_DIR=$certs"
+          } > "$RUNNER_TEMP/ci.env"
+
+          compose() { docker compose -f docker-compose.yml --env-file "$RUNNER_TEMP/ci.env" "$@"; }
+          compose up -d --no-build --wait --wait-timeout 300
+          compose exec -T client curl -fsS http://localhost:8081/health/ready
+          curl -fsS --cacert "$certs/medical-ca.crt" -o /dev/null https://localhost:7082/
+
+      - name: Compose logs
+        if: ${{ failure() }}
+        run: docker compose -f docker-compose.yml --env-file "$RUNNER_TEMP/ci.env" logs --no-color
+
+      # Fails the job on fixable HIGH/CRITICAL vulnerabilities; every scan still runs and uploads its report.
+      - name: Scan migrator image
+        if: ${{ !cancelled() }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: medicalapp/migrator:ci
+          format: sarif
+          output: trivy-migrator.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Scan grpcservice image
+        if: ${{ !cancelled() }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: medicalapp/grpcservice:ci
+          format: sarif
+          output: trivy-grpcservice.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Scan client image
+        if: ${{ !cancelled() }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: medicalapp/client:ci
+          format: sarif
+          output: trivy-client.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Upload migrator scan
+        if: ${{ !cancelled() && hashFiles('trivy-migrator.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-migrator.sarif
+          category: trivy-migrator
+
+      - name: Upload grpcservice scan
+        if: ${{ !cancelled() && hashFiles('trivy-grpcservice.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-grpcservice.sarif
+          category: trivy-grpcservice
+
+      - name: Upload client scan
+        if: ${{ !cancelled() && hashFiles('trivy-client.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-client.sarif
+          category: trivy-client

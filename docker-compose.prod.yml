@@ -1,13 +1,6 @@
-# docker-compose.prod.yml  – Production overrides
-# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
-#
-# Required environment variables (set via .env or CI secrets, see .env.example):
-#   MSSQL_SA_PASSWORD    - strong SQL Server SA password
-#   TOKEN_SECRET_KEY     - JWT signing key (>=64 bytes), used by grpcservice only
-#   CERT_PASSWORD        - PFX certificate password
-#   GRPC_HOST            - public hostname for gRPC service
-
-name: medicalapp
+# Production overrides. Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Required in .env or the environment (see .env.example): MSSQL_SA_PASSWORD, TOKEN_SECRET_KEY, CERT_PASSWORD, GRPC_HOST.
+# Only the web client is published; the database and the gRPC service stay on the internal network.
 
 services:
   db:
@@ -15,21 +8,9 @@ services:
 
   grpcservice:
     environment:
-      ASPNETCORE_ENVIRONMENT: Production
-      ASPNETCORE_Kestrel__Certificates__Default__Password: "${CERT_PASSWORD}"
-      ConnectionStrings__DefaultConnection: >-
-        Server=db,1433;Database=Medical.GrpcServiceDB;
-        User Id=sa;Password=${MSSQL_SA_PASSWORD};
-        TrustServerCertificate=true
-      MediatR__LicenseKey: "${MEDIATR_LICENSE_KEY:-}"
-      Jwt__SigningKey: "${TOKEN_SECRET_KEY}"
-      Jwt__Issuer: "https://${GRPC_HOST}:7084"
-      Jwt__Audience: "https://${GRPC_HOST}:7084"
+      Jwt__Issuer: "https://${GRPC_HOST:?Set GRPC_HOST in .env}:7084"
+      Jwt__Audience: "https://${GRPC_HOST:?Set GRPC_HOST in .env}:7084"
     restart: always
 
   client:
-    environment:
-      ASPNETCORE_ENVIRONMENT: Production
-      ASPNETCORE_Kestrel__Certificates__Default__Password: "${CERT_PASSWORD}"
-      Backend__Address: "https://grpcservice:7084"
     restart: always

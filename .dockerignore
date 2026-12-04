@@ -1,14 +1,10 @@
-# Build outputs
+# Build output and local tooling
 **/bin/
 **/obj/
 **/out/
-
-# Test results
 **/TestResults/
 **/.coverage/
 **/*.trx
-
-# VS / IDE
 **/.vs/
 **/.vscode/
 **/.idea/
@@ -17,31 +13,35 @@
 **/*.swp
 **/*.DotSettings.user
 **/*.lscache
-
-# Logs
 **/Logs/
 **/*.log
 
-# Git
+# Repository metadata and documents
 .git/
+.github/
 .gitattributes
-
-# Certificates (generated at deploy time)
-*.pfx
-
-# Local overrides
-**/appsettings.Development.json
-**/appsettings.Local.json
-
-# Docs
 README.md
 Screenshots/
 LICENSE
+CLAUDE.md
+.claude/
 
-# Scripts
+# Secrets and certificates never enter an image; they are mounted at run time
+.env
+*.env
+certs/
+*.pfx
+*.key
+*.pem
+*.crt
 makemedicalcerts.ps1
 
-# Docker itself
+# Development-only settings
+**/appsettings.Development.json
+**/appsettings.Local.json
+
+# Not needed to build the images
+tests/
 Dockerfile*
 docker-compose*.yml
 .dockerignore

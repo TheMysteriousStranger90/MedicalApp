@@ -1,4 +1,5 @@
 using System.Globalization;
+using Grpc.AspNetCore.HealthChecks;
 using Medical.Application;
 using Medical.Application.Abstractions.Authentication;
 using Medical.Application.Common;
@@ -11,7 +12,6 @@ using Medical.Infrastructure;
 using Medical.Infrastructure.Persistence;
 using Medical.Infrastructure.Persistence.Seeding;
 using Microsoft.AspNetCore.Authorization;
-using Grpc.AspNetCore.HealthChecks;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
 using Serilog.Events;

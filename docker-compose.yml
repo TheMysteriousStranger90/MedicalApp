@@ -1,89 +1,96 @@
-# docker-compose.yml
-# Usage:
-#   Development : docker compose up
-#   Production  : docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# Production-like stack. Usage:
+#   Development : docker compose up --build            (also loads docker-compose.override.yml)
+#   Production  : docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 #
-# Before running:
+# Images are tagged medicalapp/<service>:${IMAGE_TAG:-local}; CI builds them once and runs this file with --no-build.
+#
+# Before the first run:
 #   1. Copy .env.example to .env and fill in the secrets (.env is git-ignored).
-#   2. Generate the certificates: pwsh -File makemedicalcerts.ps1
+#   2. pwsh -File makemedicalcerts.ps1   -> certs/server.pfx, certs/client.pfx, certs/medical-ca.crt
+#
+# Inside SQL Server's own network the connection uses sa and the server's self-signed certificate
+# (TrustServerCertificate). For a shared or managed database use a least-privilege login instead.
 
 name: medicalapp
 
 services:
-  # ── SQL Server ────────────────────────────────────────────────────────────
   db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: medicalapp-db
+    image: mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}"
       MSSQL_PID: Express
-    ports:
-      - "1433:1433"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}"
     volumes:
       - sqlserver-data:/var/opt/mssql
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -No || exit 1"]
-      interval: 15s
-      retries: 10
-      start_period: 30s
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
       timeout: 10s
+      retries: 12
+      start_period: 30s
     restart: unless-stopped
 
-  # ── gRPC Service ──────────────────────────────────────────────────────────
-  grpcservice:
+  # Applies pending EF Core migrations and exits; the service starts only after it succeeded.
+  migrator:
+    image: medicalapp/migrator:${IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: src/Medical.GrpcService/Dockerfile
-    container_name: medicalapp-grpc
+      target: migrator
+    environment:
+      ConnectionStrings__DefaultConnection: >-
+        Server=db,1433;Database=Medical;User Id=sa;Password=${MSSQL_SA_PASSWORD};
+        Encrypt=True;TrustServerCertificate=True
     depends_on:
       db:
         condition: service_healthy
+    restart: "no"
+
+  grpcservice:
+    image: medicalapp/grpcservice:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: src/Medical.GrpcService/Dockerfile
+      target: runtime
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
-      ASPNETCORE_URLS: https://+:7084
-      ASPNETCORE_Kestrel__Certificates__Default__Password: "${CERT_PASSWORD:?Set CERT_PASSWORD in .env}"
-      ASPNETCORE_Kestrel__Certificates__Default__Path: /https/server.pfx
       ConnectionStrings__DefaultConnection: >-
-        Server=db,1433;Database=Medical.GrpcServiceDB;
-        User Id=sa;Password=${MSSQL_SA_PASSWORD};
-        TrustServerCertificate=true
-      MediatR__LicenseKey: "${MEDIATR_LICENSE_KEY:-}"
+        Server=db,1433;Database=Medical;User Id=sa;Password=${MSSQL_SA_PASSWORD};
+        Encrypt=True;TrustServerCertificate=True
       Jwt__SigningKey: "${TOKEN_SECRET_KEY:?Set TOKEN_SECRET_KEY in .env}"
-      Jwt__Issuer: https://localhost:7084
-      Jwt__Audience: https://localhost:7084
-    ports:
-      - "7084:7084"
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:5006/health/live || exit 1"]
-      interval: 10s
-      retries: 6
-      start_period: 30s
-      timeout: 5s
+      Jwt__Issuer: https://grpcservice:7084
+      Jwt__Audience: https://grpcservice:7084
+      MediatR__LicenseKey: "${MEDIATR_LICENSE_KEY:-}"
+      Kestrel__Certificates__Default__Path: /https/server.pfx
+      Kestrel__Certificates__Default__Password: "${CERT_PASSWORD:?Set CERT_PASSWORD in .env}"
     volumes:
-      - ./certs:/https:ro
+      - ${CERTS_DIR:-./certs}/server.pfx:/https/server.pfx:ro
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
     restart: unless-stopped
 
-  # ── Razor Pages Client ────────────────────────────────────────────────────
   client:
+    image: medicalapp/client:${IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: src/Medical.Client/Dockerfile
-    container_name: medicalapp-client
-    depends_on:
-      grpcservice:
-        condition: service_healthy
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
-      ASPNETCORE_URLS: https://+:7082
-      ASPNETCORE_Kestrel__Certificates__Default__Password: "${CERT_PASSWORD:?Set CERT_PASSWORD in .env}"
-      ASPNETCORE_Kestrel__Certificates__Default__Path: /https/client.pfx
       Backend__Address: https://grpcservice:7084
+      Backend__CaCertificatePath: /https/medical-ca.crt
+      DataProtection__KeysPath: /keys
+      Kestrel__Certificates__Default__Path: /https/client.pfx
+      Kestrel__Certificates__Default__Password: "${CERT_PASSWORD:?Set CERT_PASSWORD in .env}"
     ports:
       - "7082:7082"
     volumes:
-      - ./certs:/https:ro
+      - ${CERTS_DIR:-./certs}/client.pfx:/https/client.pfx:ro
+      - ${CERTS_DIR:-./certs}/medical-ca.crt:/https/medical-ca.crt:ro
+      - client-keys:/keys
+    depends_on:
+      grpcservice:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
   sqlserver-data:
+  client-keys:

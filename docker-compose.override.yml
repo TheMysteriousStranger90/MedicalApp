@@ -1,0 +1,19 @@
+# Development overrides, loaded automatically by "docker compose up".
+# Demo accounts are seeded (see Medical.Infrastructure/Persistence/Seeding/DemoDataSeeder.cs) and the
+# service and database are reachable from the host for tools such as grpcurl and Azure Data Studio.
+
+services:
+  db:
+    ports:
+      - "1433:1433"
+
+  grpcservice:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Database__SeedDemoData: "true"
+    ports:
+      - "7084:7084"
+
+  client:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development

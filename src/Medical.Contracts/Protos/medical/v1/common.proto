@@ -2,7 +2,6 @@ syntax = "proto3";
 
 package medical.v1;
 
-
 option csharp_namespace = "Medical.Contracts.V1";
 
 // An amount of money. Mirrors google.type.Money: units + nanos (10^-9 of a unit), same sign.

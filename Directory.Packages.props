@@ -32,7 +32,7 @@
   </ItemGroup>
 
   <ItemGroup Label="Serilog">
-    <!-- Transitive pins (CentralPackageTransitivePinningEnabled): keep newer than what Serilog.AspNetCore asks for. -->
+    <!-- Newer than what Serilog.AspNetCore asks for; the host references both directly (see its csproj). -->
     <PackageVersion Include="Serilog" Version="4.4.1"/>
     <PackageVersion Include="Serilog.Settings.Configuration" Version="10.0.1"/>
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0"/>
