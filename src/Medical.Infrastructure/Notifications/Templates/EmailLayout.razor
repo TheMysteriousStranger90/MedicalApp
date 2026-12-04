@@ -1,0 +1,43 @@
+@* The shared frame of every e-mail: inline styles only, no images and no external resources (mail clients block both). *@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@Title</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f6f8;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f6f8;">
+    <tr>
+        <td align="center" style="padding:24px 12px;">
+            <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#ffffff;border:1px solid #dde3e9;border-radius:6px;">
+                <tr>
+                    <td style="padding:20px 28px;background-color:#1f6f8b;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:20px;font-weight:bold;border-radius:6px 6px 0 0;">
+                        MedicalApp
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:28px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#222222;">
+                        @ChildContent
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:16px 28px;border-top:1px solid #dde3e9;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.4;color:#6b7782;">
+                        This is a service message from MedicalApp. Please do not reply to this e-mail.
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
+
+@code {
+    /// <summary>The HTML title (shown by some mail clients as the preview heading).</summary>
+    [Parameter]
+    public string Title { get; set; } = "MedicalApp";
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

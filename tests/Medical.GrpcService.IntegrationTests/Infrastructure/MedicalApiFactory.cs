@@ -2,9 +2,13 @@ using System.Security.Cryptography;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
 using Grpc.Net.Client;
+using Medical.Application.Abstractions.Notifications;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.MsSql;
 
 namespace Medical.GrpcService.IntegrationTests.Infrastructure;
@@ -72,6 +76,13 @@ public sealed class MedicalApiFactory : WebApplicationFactory<Program>, IAsyncLi
 
         // Tests call IOutboxRunner themselves; a background processor would race them for the shared table.
         builder.UseSetting("Outbox:Enabled", "false");
+
+        // No test sends real mail; every host shares the one recorder (see RecordingEmailSender).
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(RecordingEmailSender.Instance);
+        });
 
         // The whole suite shares one client "IP"; dedicated tests lower these limits on their own host.
         builder.UseSetting("RateLimiting:AuthPermitLimit", "100000");

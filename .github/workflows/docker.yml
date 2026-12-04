@@ -96,6 +96,8 @@ jobs:
             echo "TOKEN_SECRET_KEY=$(openssl rand -base64 72 | tr -d '\n')"
             echo "CERT_PASSWORD=$cert_password"
             echo "CERTS_DIR=$certs"
+            echo "SMTP_HOST=smtp.invalid"
+            echo "SMTP_FROM=no-reply@ci.invalid"
           } > "$RUNNER_TEMP/ci.env"
 
           compose() { docker compose -f docker-compose.yml --env-file "$RUNNER_TEMP/ci.env" "$@"; }

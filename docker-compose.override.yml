@@ -7,12 +7,25 @@ services:
     ports:
       - "1433:1433"
 
+  # Catches every e-mail the service sends; read them at http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "8025:8025"
+    restart: unless-stopped
+
   grpcservice:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       Database__SeedDemoData: "true"
+      Email__Host: mailpit
+      Email__Port: "1025"
+      Email__Security: None
     ports:
       - "7084:7084"
+    depends_on:
+      mailpit:
+        condition: service_started
 
   client:
     environment:

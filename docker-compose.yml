@@ -60,6 +60,13 @@ services:
       Jwt__Issuer: https://grpcservice:7084
       Jwt__Audience: https://grpcservice:7084
       MediatR__LicenseKey: "${MEDIATR_LICENSE_KEY:-}"
+      Email__Host: "${SMTP_HOST:?Set SMTP_HOST in .env}"
+      Email__Port: "${SMTP_PORT:-587}"
+      Email__Security: "${SMTP_SECURITY:-StartTls}"
+      Email__UserName: "${SMTP_USERNAME:-}"
+      Email__Password: "${SMTP_PASSWORD:-}"
+      Email__FromAddress: "${SMTP_FROM:?Set SMTP_FROM in .env}"
+      Notifications__AppBaseUrl: "${APP_BASE_URL:-https://localhost:7082}"
       Kestrel__Certificates__Default__Path: /https/server.pfx
       Kestrel__Certificates__Default__Password: "${CERT_PASSWORD:?Set CERT_PASSWORD in .env}"
     volumes:
