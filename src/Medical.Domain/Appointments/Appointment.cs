@@ -51,6 +51,9 @@ public sealed class Appointment : AggregateRoot<AppointmentId>
 
     public string? CancellationReason { get; private set; }
 
+    /// <summary>Who cancelled the appointment; null while it is not cancelled.</summary>
+    public CancellationInitiator? CancelledBy { get; private set; }
+
     public MedicalRecordId? MedicalRecordId { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
@@ -90,7 +93,7 @@ public sealed class Appointment : AggregateRoot<AppointmentId>
     }
 
     /// <summary>Cancels an appointment that has not started; <see cref="AppointmentCancelled"/> frees its slot.</summary>
-    public Result Cancel(string? reason, DateTimeOffset now)
+    public Result Cancel(string? reason, CancellationInitiator cancelledBy, DateTimeOffset now)
     {
         if (Status != AppointmentStatus.Scheduled)
         {
@@ -110,7 +113,8 @@ public sealed class Appointment : AggregateRoot<AppointmentId>
 
         Status = AppointmentStatus.Cancelled;
         CancellationReason = normalized;
-        Raise(new AppointmentCancelled(Id, DoctorId, PatientId, now));
+        CancelledBy = cancelledBy;
+        Raise(new AppointmentCancelled(Id, DoctorId, PatientId, cancelledBy, now));
         return Result.Success();
     }
 

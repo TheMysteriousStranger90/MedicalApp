@@ -117,6 +117,7 @@ jobs:
           output: trivy-migrator.sarif
           severity: CRITICAL,HIGH
           ignore-unfixed: true
+          limit-severities-for-sarif: true   # without it the SARIF run ignores `severity` and fails on any finding
           exit-code: '1'
 
       - name: Scan grpcservice image
@@ -128,6 +129,7 @@ jobs:
           output: trivy-grpcservice.sarif
           severity: CRITICAL,HIGH
           ignore-unfixed: true
+          limit-severities-for-sarif: true   # without it the SARIF run ignores `severity` and fails on any finding
           exit-code: '1'
 
       - name: Scan client image
@@ -139,6 +141,7 @@ jobs:
           output: trivy-client.sarif
           severity: CRITICAL,HIGH
           ignore-unfixed: true
+          limit-severities-for-sarif: true   # without it the SARIF run ignores `severity` and fails on any finding
           exit-code: '1'
 
       - name: Upload migrator scan

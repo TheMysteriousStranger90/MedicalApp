@@ -23,7 +23,8 @@ internal sealed class CancelAppointmentCommandHandler(
             return AppointmentErrors.NotFound;
         }
 
-        var cancelled = appointment.Cancel(command.Reason, calendar.Now);
+        var cancelledBy = currentUser.IsInRole(Roles.Patient) ? CancellationInitiator.Patient : CancellationInitiator.Clinic;
+        var cancelled = appointment.Cancel(command.Reason, cancelledBy, calendar.Now);
         if (cancelled.IsFailure)
         {
             return cancelled.Error;

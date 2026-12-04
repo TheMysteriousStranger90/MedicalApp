@@ -23,6 +23,7 @@ internal sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appoin
         builder.Property(appointment => appointment.Symptoms).HasMaxLength(Appointment.MaxSymptomsLength);
         builder.Property(appointment => appointment.Notes).HasMaxLength(Appointment.MaxNotesLength);
         builder.Property(appointment => appointment.CancellationReason).HasMaxLength(Appointment.MaxCancellationReasonLength);
+        builder.Property(appointment => appointment.CancelledBy).HasConversion<byte>();
         builder.ComplexProperty(appointment => appointment.Fee, fee =>
         {
             fee.Property(money => money.Amount).HasColumnName("Fee").HasPrecision(18, 2);

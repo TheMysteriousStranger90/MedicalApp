@@ -8,4 +8,5 @@ public sealed record AppointmentCancelled(
     AppointmentId AppointmentId,
     DoctorId DoctorId,
     PatientId PatientId,
+    CancellationInitiator CancelledBy,
     DateTimeOffset OccurredAt) : IDomainEvent;

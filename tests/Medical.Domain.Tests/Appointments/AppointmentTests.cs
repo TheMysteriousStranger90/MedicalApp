@@ -13,7 +13,7 @@ public sealed class AppointmentTests
     {
         var appointment = BookFirstSlot();
 
-        var result = appointment.Cancel("Feeling better", TestData.Now);
+        var result = appointment.Cancel("Feeling better", CancellationInitiator.Patient, TestData.Now);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(AppointmentStatus.Cancelled, appointment.Status);
@@ -22,11 +22,35 @@ public sealed class AppointmentTests
     }
 
     [Fact]
+    public void Cancel_ByPatient_RecordsInitiatorAndRaisesEvent()
+    {
+        var appointment = BookFirstSlot();
+
+        var result = appointment.Cancel("reason", CancellationInitiator.Patient, TestData.Now);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(CancellationInitiator.Patient, appointment.CancelledBy);
+        Assert.Equal(CancellationInitiator.Patient, appointment.DomainEvents.OfType<AppointmentCancelled>().Single().CancelledBy);
+    }
+
+    [Fact]
+    public void Cancel_ByClinic_RecordsClinic()
+    {
+        var appointment = BookFirstSlot();
+
+        var result = appointment.Cancel("reason", CancellationInitiator.Clinic, TestData.Now);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(CancellationInitiator.Clinic, appointment.CancelledBy);
+        Assert.Equal(CancellationInitiator.Clinic, appointment.DomainEvents.OfType<AppointmentCancelled>().Single().CancelledBy);
+    }
+
+    [Fact]
     public void Cancel_AfterStart_ReturnsAlreadyStarted()
     {
         var appointment = BookFirstSlot();
 
-        var result = appointment.Cancel(null, appointment.Period.Start);
+        var result = appointment.Cancel(null, CancellationInitiator.Patient, appointment.Period.Start);
 
         Assert.Equal(AppointmentErrors.AlreadyStarted, result.Error);
     }
@@ -35,9 +59,9 @@ public sealed class AppointmentTests
     public void Cancel_AlreadyCancelled_ReturnsNotScheduled()
     {
         var appointment = BookFirstSlot();
-        appointment.Cancel(null, TestData.Now);
+        appointment.Cancel(null, CancellationInitiator.Patient, TestData.Now);
 
-        var result = appointment.Cancel(null, TestData.Now);
+        var result = appointment.Cancel(null, CancellationInitiator.Patient, TestData.Now);
 
         Assert.Equal(AppointmentErrors.NotScheduled, result.Error);
     }
@@ -107,7 +131,7 @@ public sealed class AppointmentTests
     public void MarkPaid_CancelledAppointment_ReturnsCancelled()
     {
         var appointment = BookFirstSlot();
-        appointment.Cancel(null, TestData.Now);
+        appointment.Cancel(null, CancellationInitiator.Patient, TestData.Now);
 
         var result = appointment.MarkPaid();
 
