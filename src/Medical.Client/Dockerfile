@@ -13,7 +13,7 @@ COPY src/Medical.Client/ src/Medical.Client/
 RUN dotnet publish src/Medical.Client/Medical.Client.csproj -c Release -o /app/publish --no-restore -p:UseAppHost=false
 
 # ---------------------------------------------------------------------------
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 # curl only serves the container HEALTHCHECK.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
